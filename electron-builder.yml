@@ -1,0 +1,28 @@
+appId: com.sitecraft.app
+productName: SiteCraft
+directories:
+  output: release
+  buildResources: build
+files:
+  - dist-renderer/**/*
+  - dist-electron/**/*
+  - package.json
+asar: true
+linux:
+  target:
+    - AppImage
+  category: Utility
+  icon: build/icon.png
+  artifactName: "SiteCraft-${version}-x86_64.${ext}"
+win:
+  target:
+    - nsis
+    - portable
+  artifactName: "SiteCraft-${version}-${arch}.${ext}"
+  icon: build/icon.png
+nsis:
+  artifactName: "SiteCraft-${version}-Setup.${ext}"
+  oneClick: false
+  allowToChangeInstallationDirectory: true
+portable:
+  artifactName: "SiteCraft-${version}-Portable.${ext}"

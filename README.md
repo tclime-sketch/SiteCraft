@@ -1,3 +1,29 @@
+<p align="center">
+  <img src="public/icon.png" alt="SiteCraft logo" width="88">
+</p>
+
+<h1 align="center">SiteCraft</h1>
+
+<p align="center">
+  <strong>Build your site, block by block.</strong><br>
+  A visual desktop website builder with drag-and-drop widgets, interactive previews, and static-site export.
+</p>
+
+<p align="center">
+  <img alt="Version 2.0.2" src="https://img.shields.io/badge/version-2.0.2-2563eb">
+  <img alt="Beta" src="https://img.shields.io/badge/status-beta-f59e0b">
+  <img alt="Linux and Windows" src="https://img.shields.io/badge/platforms-Linux%20%7C%20Windows-6366f1">
+</p>
+
+<p align="center">
+  <a href="#getting-started">Get started</a> ·
+  <a href="#widgets">Explore widgets</a> ·
+  <a href="#development">Build from source</a> ·
+  <a href="https://github.com/tclime-sketch/SiteMaker/issues">Report a bug</a>
+</p>
+
+---
+
 Create landing pages, portfolios, business websites, and playful interactive experiences without writing the page code yourself. Edit locally without an account, save your project, and export a website you can host on a static hosting service.
 
 > **Beta software:** save your work regularly. External embeds and connected services require internet access and remain subject to their providers' restrictions.
@@ -58,18 +84,18 @@ The five newest experiences are available in the **Surprises** category.
 
 ### Using a packaged build
 
-Use a packaged release when available, or build the application from source.
+Use a packaged build when provided, or [build the application from source](#development). Binary packages are separate from the source code; cloning this repository does not install the application.
 
 | Platform | Package |
 | --- | --- |
-| Linux x64 | `SiteMaker-2.0.1-x86_64.AppImage` |
-| Windows x64 | `SiteMaker-2.0.1-Portable.exe` |
+| Linux x64 | `SiteCraft-2.0.2-x86_64.AppImage` |
+| Windows x64 | `SiteCraft-2.0.2-Portable.exe` |
 
 On Linux, make the AppImage executable before launching it:
 
 ```bash
-chmod +x SiteMaker-2.0.1-x86_64.AppImage
-./SiteMaker-2.0.1-x86_64.AppImage
+chmod +x SiteCraft-2.0.2-x86_64.AppImage
+./SiteCraft-2.0.2-x86_64.AppImage
 ```
 
 ### Build your first page
@@ -107,9 +133,9 @@ Additional HTML pages and the `assets/` directory depend on your project. Intera
 
 Upload the exported files to a static host such as Cloudflare Pages, GitHub Pages, or Netlify. Follow the host's upload or deployment instructions, and keep the exported directory structure intact.
 
-**Visitors do not need SiteMaker, Electron, Node.js, or a SiteMaker account to view the exported website.**
+**Visitors do not need SiteCraft, Electron, Node.js, or a SiteCraft account to view the exported website.**
 
-> An exported website is not the editable project file. Keep your saved project if you want to continue editing it in SiteMaker.
+> An exported website is not the editable project file. Keep your saved project if you want to continue editing it in SiteCraft.
 
 ## Development
 
@@ -119,9 +145,11 @@ Upload the exported files to a static host such as Cloudflare Pages, GitHub Page
 - A desktop environment capable of running Electron.
 - Platform-specific packaging dependencies for release builds.
 
-Download or clone this repository, then run these commands from its root:
+Clone the repository and install its locked dependencies:
 
 ```bash
+git clone https://github.com/tclime-sketch/SiteMaker.git
+cd SiteMaker
 npm ci
 npm run dev
 ```
@@ -171,7 +199,7 @@ The regression suite runs Electron and checks exported widgets, Preview behavior
 To use a specific Electron binary on Linux:
 
 ```bash
-SITEMAKER_TEST_ELECTRON=/path/to/electron npm run test:regressions
+SITECRAFT_TEST_ELECTRON=/path/to/electron npm run test:regressions
 ```
 
 A production smoke test is also available after building the renderer:
@@ -196,6 +224,8 @@ build/           Packaging resources
 
 **Built with:** Electron, React, TypeScript, Vite, Zustand, dnd-kit, and JSZip.
 
+Source files are available directly in this repository. Generated builds and `node_modules/` are excluded from version control.
+
 ## Keyboard shortcuts
 
 | Action | Shortcut |
@@ -213,15 +243,18 @@ build/           Packaging resources
 
 In automatic layouts, arrow keys reorder the selected widget instead of moving its free-layout coordinates.
 
-## What's new in 2.0.1
+## What's new in 2.0.2
 
-- Added **Orbital Deck, Prism Cards, Neon Sketch, Focus Garden, and Lucky Wheel**.
-- Separated audio-only widgets from videos and other visual media.
-- Fixed scrollbars covering widget names at different interface zoom levels.
-- Added distinct layout miniatures and corrected desktop/mobile preview inconsistencies.
-- Added device-size Preview controls, anchor navigation, downloads, and Escape handling.
-- Prevented Live Preview from automatically starting media.
-- Renamed the game to **Habitation Run**, without a numbered suffix.
+- Rebranded the application as **SiteCraft** with a new ArtCraft-inspired engraved bear app icon.
+- Updated package metadata, window titles, project dialogs, and workspace preferences for the new name.
+- Included everything from **2.0.1**:
+  - Added **Orbital Deck, Prism Cards, Neon Sketch, Focus Garden, and Lucky Wheel**.
+  - Separated audio-only widgets from videos and other visual media.
+  - Fixed scrollbars covering widget names at different interface zoom levels.
+  - Added distinct layout miniatures and corrected desktop/mobile preview inconsistencies.
+  - Added device-size Preview controls, anchor navigation, downloads, and Escape handling.
+  - Prevented Live Preview from automatically starting media.
+  - Renamed the game to **Habitation Run**, without a numbered suffix.
 
 ## Known limitations
 
@@ -237,10 +270,14 @@ In automatic layouts, arrow keys reorder the selected widget instead of moving i
 
 Bug reports, suggestions, and focused pull requests are welcome.
 
-For a bug report, include your operating system, SiteMaker version, reproduction steps, expected behavior, and screenshots or error messages when possible. Remove private content before sharing project files.
+Open an [issue](https://github.com/tclime-sketch/SiteMaker/issues) for bugs or feature requests, or submit a pull request with a clear description of your changes.
+
+For a bug report, include your operating system, SiteCraft version, reproduction steps, expected behavior, and screenshots or error messages when possible. Remove private content before sharing project files.
 
 Before submitting code changes, run the type checks and regression suite. For widget changes, check both the editor and exported site.
 
 ## License
 
-The project is declared **MIT** in [package.json](package.json).
+This project is licensed under the **MIT License** — see [LICENSE](LICENSE).
+
+The SiteCraft bear logo adapts a public-domain bear illustration from the Pearson Scott Foresman collection.

@@ -1,0 +1,100 @@
+import { useEffect, useRef, useState, type PointerEvent as ReactPointerEvent } from 'react';
+import { useEditorStore } from '../../store/editorStore';
+import SitePreviewFrame from './SitePreviewFrame';
+
+export default function LivePreview({ visible, onVisibleChange, positionReset }: {
+  visible: boolean;
+  onVisibleChange: (visible: boolean) => void;
+  positionReset: number;
+}) {
+  const pages = useEditorStore((state) => state.pages);
+  const activePageId = useEditorStore((state) => state.activePageId);
+  const [previewPageId, setPreviewPageId] = useState(activePageId);
+  const viewportRef = useRef<HTMLDivElement>(null);
+  const [viewport, setViewport] = useState({ width: 338, height: 188 });
+  const [canvasSize, setCanvasSize] = useState({ width: 1000, height: 600 });
+  const hidden = !visible;
+  const [position, setPosition] = useState<{ x: number; y: number } | null>(() => {
+    try {
+      const saved = JSON.parse(localStorage.getItem('sitecraft-live-preview-position') || 'null');
+      return saved && Number.isFinite(saved.x) && Number.isFinite(saved.y) ? saved : null;
+    } catch {
+      return null;
+    }
+  });
+  const dragRef = useRef<{ offsetX: number; offsetY: number } | null>(null);
+  useEffect(() => {
+    if (positionReset > 0) setPosition(null);
+  }, [positionReset]);
+
+  useEffect(() => { setPreviewPageId(activePageId); }, [activePageId]);
+  useEffect(() => {
+    const element = viewportRef.current;
+    if (!element) return;
+    const update = () => setViewport({ width: element.clientWidth, height: element.clientHeight });
+    update();
+    const observer = new ResizeObserver(update);
+    observer.observe(element);
+    return () => observer.disconnect();
+  }, [hidden]);
+
+  useEffect(() => {
+    const canvas = document.getElementById('canvas-surface');
+    if (!canvas) return;
+    const updateSize = () => setCanvasSize({
+      width: Math.max(1000, canvas.clientWidth),
+      height: Math.max(1, canvas.scrollHeight),
+    });
+    updateSize();
+    const observer = new ResizeObserver(updateSize);
+    observer.observe(canvas);
+    return () => observer.disconnect();
+  }, []);
+
+  const toggle = () => {
+    onVisibleChange(!visible);
+  };
+
+  const startDrag = (event: ReactPointerEvent<HTMLDivElement>) => {
+    if ((event.target as HTMLElement).closest('button')) return;
+    const rect = event.currentTarget.parentElement?.getBoundingClientRect();
+    if (!rect) return;
+    dragRef.current = { offsetX: event.clientX - rect.left, offsetY: event.clientY - rect.top };
+    event.currentTarget.setPointerCapture(event.pointerId);
+  };
+
+  const moveDrag = (event: ReactPointerEvent<HTMLDivElement>) => {
+    if (!dragRef.current) return;
+    const width = event.currentTarget.parentElement?.offsetWidth || 340;
+    const height = event.currentTarget.parentElement?.offsetHeight || 224;
+    const x = Math.max(8, Math.min(window.innerWidth - width - 8, event.clientX - dragRef.current.offsetX));
+    const y = Math.max(8, Math.min(window.innerHeight - height - 8, event.clientY - dragRef.current.offsetY));
+    const next = { x, y };
+    setPosition(next);
+    localStorage.setItem('sitecraft-live-preview-position', JSON.stringify(next));
+  };
+
+  const stopDrag = (event: ReactPointerEvent<HTMLDivElement>) => {
+    dragRef.current = null;
+    if (event.currentTarget.hasPointerCapture(event.pointerId)) event.currentTarget.releasePointerCapture(event.pointerId);
+  };
+
+  if (hidden) {
+    return <button type="button" className="live-preview-peek" onClick={toggle} title="Show live preview">◧ Live</button>;
+  }
+
+  const previewScale = Math.max(0.01, viewport.width / canvasSize.width);
+
+  return (
+    <aside className="live-preview" aria-label="Live preview" style={position ? { left: position.x, top: position.y, right: 'auto', bottom: 'auto' } : undefined}>
+      <div className="live-preview-header" onPointerDown={startDrag} onPointerMove={moveDrag} onPointerUp={stopDrag} onPointerCancel={stopDrag}>
+        <div title="Desktop view. Use Preview to test tablet and mobile."><span className="live-preview-dot" /> Live preview · Desktop</div>
+        <button type="button" onClick={toggle} title="Hide live preview">×</button>
+      </div>
+      <div className="live-preview-window" ref={viewportRef}>
+        <SitePreviewFrame pages={pages} pageId={previewPageId} onNavigate={setPreviewPageId} recordVisits={false}
+          style={{ width: canvasSize.width, height: viewport.height / previewScale, transform: `scale(${previewScale})`, transformOrigin: 'top left' }} />
+      </div>
+    </aside>
+  );
+}
