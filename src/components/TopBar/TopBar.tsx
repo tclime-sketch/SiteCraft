@@ -1,0 +1,180 @@
+import { useState, useRef, useEffect } from 'react';
+import { useEditorStore, pageFileName } from '../../store/editorStore';
+import { serializeSite, collectAssetFileNames } from '../../editor/serialize';
+import AIBuilderModal from '../AI/AIBuilderModal';
+import SettingsPage from '../Settings/SettingsPage';
+
+type Props = {
+  onPreview: () => void;
+  theme: 'light' | 'dark';
+  onToggleTheme: () => void;
+  zoom: number;
+  onZoomChange: (zoom: number) => void;
+  livePreviewVisible: boolean;
+  onLivePreviewChange: (visible: boolean) => void;
+  onResetPreviewPosition: () => void;
+};
+
+export default function TopBar({ onPreview, theme, onToggleTheme, zoom, onZoomChange, livePreviewVisible, onLivePreviewChange, onResetPreviewPosition }: Props) {
+  const pages = useEditorStore((s) => s.pages);
+  const activePageId = useEditorStore((s) => s.activePageId);
+  const clear = useEditorStore((s) => s.clear);
+  const loadProject = useEditorStore((s) => s.loadProject);
+  const [exportOpen, setExportOpen] = useState(false);
+  const [status, setStatus] = useState<string | null>(null);
+  const [showAI, setShowAI] = useState(false);
+  const [settingsOpen, setSettingsOpen] = useState(false);
+  const menuRef = useRef<HTMLDivElement | null>(null);
+
+  useEffect(() => {
+    const onDocClick = (e: MouseEvent) => {
+      if (menuRef.current && !menuRef.current.contains(e.target as Node)) setExportOpen(false);
+    };
+    document.addEventListener('mousedown', onDocClick);
+    return () => document.removeEventListener('mousedown', onDocClick);
+  }, []);
+
+  useEffect(() => {
+    if (!status) return;
+    const t = setTimeout(() => setStatus(null), 3500);
+    return () => clearTimeout(t);
+  }, [status]);
+
+  useEffect(() => {
+    const onSave = () => { void handleSaveProject(); };
+    const onPreviewEvt = () => { onPreview(); };
+    window.addEventListener('sitecraft:save', onSave as any);
+    window.addEventListener('sitecraft:preview', onPreviewEvt as any);
+    return () => {
+      window.removeEventListener('sitecraft:save', onSave as any);
+      window.removeEventListener('sitecraft:preview', onPreviewEvt as any);
+    };
+  });
+
+  const hasContent = pages.some((p) => p.blocks.length > 0);
+
+  const handleNew = async () => {
+    if (!hasContent && pages.length <= 1) { clear(); return; }
+    if (window.api?.confirmNew) {
+      const ok = await window.api.confirmNew();
+      if (ok) clear();
+      return;
+    }
+    if (confirm('Clear the project and start from scratch?')) clear();
+  };
+
+  const handleSaveProject = async () => {
+    if (!window.api?.saveProject) { setStatus('Save is available in the desktop app.'); return; }
+    const project = { version: 2, pages, activePageId };
+    const assets = collectAssetFileNames(pages);
+    setStatus('Saving project...');
+    const result = await window.api.saveProject({ project, assets });
+    if (result.canceled) { setStatus(null); return; }
+    if (!result.ok) { setStatus(`Save failed: ${result.error || 'Unknown error'}`); return; }
+    setStatus('Project saved.');
+  };
+
+  const handleOpenProject = async () => {
+    if (!window.api?.openProject) { setStatus('Open is available in the desktop app.'); return; }
+    if (hasContent) {
+      const ok = window.confirm('Open a project and replace the current one?');
+      if (!ok) return;
+    }
+    setStatus('Opening project...');
+    const result = await window.api.openProject();
+    if (result.canceled) { setStatus(null); return; }
+    if (!result.ok || !result.project) { setStatus(`Open failed: ${result.error || 'Invalid project'}`); return; }
+    loadProject(result.project);
+    setStatus('Project loaded.');
+  };
+
+  const handleOpenRecent = async (filePath: string) => {
+    if (!window.api?.openProjectPath) return;
+    if (hasContent) {
+      const ok = window.confirm('Open this project and replace the current one?');
+      if (!ok) return;
+    }
+    setStatus('Opening project...');
+    const result = await window.api.openProjectPath(filePath);
+    if (!result.ok || !result.project) { setStatus(`Open failed: ${result.error || 'Invalid project'}`); return; }
+    loadProject(result.project);
+    setStatus('Project loaded.');
+  };
+
+  const handleExport = async (format: 'zip' | 'folder') => {
+    setExportOpen(false);
+    if (!window.api?.exportSite) { setStatus('Export is available in the desktop app.'); return; }
+    const { css, pages: htmlPages } = serializeSite(pages);
+    const assets = collectAssetFileNames(pages);
+    setStatus('Exporting...');
+    const result = await window.api.exportSite({ format, css, assets, pages: htmlPages });
+    if (result.canceled) { setStatus(null); return; }
+    if (!result.ok) { setStatus(`Export failed: ${result.error || 'Unknown error'}`); return; }
+    setStatus(format === 'zip' ? 'ZIP exported successfully.' : 'Folder exported successfully.');
+  };
+
+  return (
+    <header className="topbar">
+      <div className="topbar-left">
+        <div className="brand">
+           <img className="brand-mark" src="./icon.png" alt="SiteCraft logo" />
+          <span className="brand-name">SiteCraft <span className="brand-version">{__APP_VERSION__}</span></span>
+          <span className="beta-badge" title="SiteCraft Beta">BETA</span>
+        </div>
+        <span className="topbar-subtitle">Build your site, block by block.</span>
+      </div>
+      <div className="topbar-right">
+        {status && <span className="topbar-status">{status}</span>}
+        <div className="zoom-control">
+          <button className="btn btn-ghost zoom-button" type="button" title="Adjust interface zoom" onClick={() => onZoomChange(zoom >= 1.5 ? 0.7 : Math.min(1.5, Math.round((zoom + 0.1) * 10) / 10))}>
+            🔍 {Math.round(zoom * 100)}%
+          </button>
+           <div className="zoom-menu">
+             <button type="button" onClick={() => onZoomChange(Math.max(0.7, Math.round((zoom - 0.1) * 10) / 10))}>−</button>
+             <select
+               className="zoom-select"
+               aria-label="Interface zoom percentage"
+               value={Math.round(zoom * 100)}
+               onChange={(e) => onZoomChange(Math.max(0.7, Math.min(1.5, Number(e.target.value) / 100)))}
+             >
+               {[70, 80, 90, 100, 110, 120, 130, 140, 150].map((value) => <option key={value} value={value}>{value}%</option>)}
+             </select>
+             <button type="button" onClick={() => onZoomChange(Math.min(1.5, Math.round((zoom + 0.1) * 10) / 10))}>+</button>
+           </div>
+        </div>
+         <button className="btn btn-ghost settings-button" onClick={() => { setExportOpen(false); setSettingsOpen(true); }} type="button" aria-haspopup="dialog">⚙ Settings</button>
+        <button className="btn btn-ghost" onClick={onPreview} type="button" title="Preview (Ctrl+P)">Preview</button>
+        <div className="export-menu" ref={menuRef}>
+          <button
+            className="btn btn-primary"
+            onClick={() => setExportOpen((v) => !v)}
+            type="button"
+            aria-haspopup="menu"
+            aria-expanded={exportOpen}
+          >
+            Export ▾
+          </button>
+          {exportOpen && (
+            <div className="export-dropdown" role="menu">
+              <button className="export-option" onClick={() => handleExport('zip')} type="button">
+                <span className="export-option-title">Export as ZIP</span>
+                <span className="export-option-desc">One file, ready to upload</span>
+              </button>
+              <button className="export-option" onClick={() => handleExport('folder')} type="button">
+                <span className="export-option-title">Export as Folder</span>
+                <span className="export-option-desc">A normal folder on your computer</span>
+              </button>
+            </div>
+          )}
+        </div>
+      </div>
+      {showAI && <AIBuilderModal onClose={() => setShowAI(false)} />}
+      {settingsOpen && <SettingsPage onClose={() => setSettingsOpen(false)}
+        theme={theme} onToggleTheme={onToggleTheme} zoom={zoom} onZoomChange={onZoomChange}
+        livePreviewVisible={livePreviewVisible} onLivePreviewChange={onLivePreviewChange}
+        onResetPreviewPosition={onResetPreviewPosition}
+        onNew={handleNew} onOpen={handleOpenProject} onSave={handleSaveProject} onOpenRecent={handleOpenRecent}
+        onAIBuilder={() => { setSettingsOpen(false); setShowAI(true); }} status={status} />}
+    </header>
+  );
+}
