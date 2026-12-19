@@ -125,7 +125,7 @@ export async function openProject(assetsDir: string): Promise<ProjectResult> {
     const result = await dialog.showOpenDialog({
       title: 'Open project',
       properties: ['openFile'],
-      filters: [{ name: 'SiteCraft Project', extensions: ['zip', 'sitecraft', 'sitemaker', 'json'] }],
+      filters: [{ name: 'SiteCraft Project', extensions: ['zip', 'sitecraft', 'json'] }],
     });
     if (result.canceled || result.filePaths.length === 0) return { ok: false, canceled: true };
 

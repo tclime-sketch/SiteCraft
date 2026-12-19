@@ -25,7 +25,7 @@ app.whenReady().then(async () => {
     await settle(`window.api = {
       getRecentProjects:async()=>[],
       openProject:async()=>({ok:true,project:{pages:[{id:'home',name:'Home',page:{layout:'stack',layoutPadding:32},blocks:[
-        {id:'portal',type:'auroraPortal',x:10,y:10,width:900,props:{title:'A universe of possibilities.',subtitle:'COSMIC PORTAL · SITECRAFT 2.0.2',text:'Move through the stars. Tap to send a ripple.',bgColor:'#080d24',textColor:'#f8fafc',accentColor:'#818cf8',particles:70,speed:1,buttonLabel:'Begin exploring →',buttonUrl:'#'}},
+        {id:'portal',type:'auroraPortal',x:10,y:10,width:900,props:{title:'A universe of possibilities.',subtitle:'COSMIC PORTAL · SITECRAFT 3.0',text:'Move through the stars. Tap to send a ripple.',bgColor:'#080d24',textColor:'#f8fafc',accentColor:'#818cf8',particles:70,speed:1,buttonLabel:'Begin exploring →',buttonUrl:'#'}},
         {id:'game',type:'dinosaurGame',x:10,y:500,width:820,props:{title:'Habitation Run',text:'Your first home is 30 jumps away.',scenery:'sunset',doubleJump:true,sound:false}},
         ...['orbitalDeck','prismCards','neonSketch','focusGarden','luckyWheel'].map((type,i)=>({id:type,type,x:10,y:1000+i*500,width:900,props:{}}))
       ]}],activePageId:'home'}})
