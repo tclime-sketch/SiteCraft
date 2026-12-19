@@ -54,7 +54,7 @@ Create landing pages, portfolios, business websites, and playful interactive exp
 - **Workspace preferences:** light/dark themes, interface zoom, and remembered Live Preview settings
 - **Motion tools:** record widget movement, apply animations, and delay a widget's appearance
 
-## 📦 Widgets
+## Widgets
 
 ### Content and website building
 
