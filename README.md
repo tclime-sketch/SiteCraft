@@ -11,6 +11,13 @@
   A visual desktop website builder with drag-and-drop widgets, interactive previews, and static-site export.
 </p>
 
+<div align="center" style="margin: 24px 0; padding: 16px; background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); border-radius: 12px; color: white; max-width: 600px; margin-left: auto; margin-right: auto;">
+  <h2 style="margin-top: 0; color: white;">SiteCraft 3.0.0</h2>
+  <p style="margin-bottom: 0; opacity: 0.9;">
+    The editing canvas now uses the same widget HTML, CSS and appearance skins as Preview and export.
+  </p>
+</div>
+
 <p align="center">
   <a href="https://img.shields.io/badge/version-3.0.0-2563eb?style=for-the-badge">
     <img src="https://img.shields.io/badge/version-3.0.0-2563eb?style=for-the-badge" alt="Version 3.0.0">
