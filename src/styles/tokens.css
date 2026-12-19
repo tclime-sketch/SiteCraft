@@ -1,0 +1,104 @@
+/* Editor-only design system. Site serialization never imports this file. */
+:root {
+  --ui-font: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+  --ui-text-xs: 11px;
+  --ui-text-sm: 12px;
+  --ui-text-md: 13px;
+  --ui-text-lg: 14px;
+  --ui-title-sm: 16px;
+  --ui-title-lg: 20px;
+  --ui-space-1: 4px;
+  --ui-space-2: 8px;
+  --ui-space-3: 12px;
+  --ui-space-4: 16px;
+  --ui-space-5: 20px;
+  --ui-space-6: 24px;
+  --ui-space-8: 32px;
+  --ui-radius-control: 4px;
+  --ui-radius-panel: 8px;
+  --ui-control-height: 32px;
+  --ui-icon: 16px;
+  --ui-icon-toolbar: 20px;
+  --ui-duration: 150ms;
+  --ui-ease: ease-out;
+  --ui-overlay-shadow: 0 12px 40px rgb(0 0 0 / 18%);
+  --ui-popover-shadow: 0 4px 12px rgb(0 0 0 / 12%);
+  --ui-backdrop: rgb(0 0 0 / 48%);
+  --ui-on-accent: #ffffff;
+  /* Fixed samples show both themes, independent of the current theme. */
+  --ui-sample-light-bg: #f0f0f1;
+  --ui-sample-light-surface: #ffffff;
+  --ui-sample-light-line: #c4c4c8;
+  --ui-sample-dark-bg: #1c1c1f;
+  --ui-sample-dark-surface: #28282c;
+  --ui-sample-dark-line: #55555d;
+}
+
+:root, html[data-theme="light"] {
+  --ui-bg: #ededf0;
+  --ui-surface: #ffffff;
+  --ui-surface-alt: #f7f7f8;
+  --ui-hover: #ededf0;
+  --ui-pressed: #e2e2e7;
+  --ui-input: #ffffff;
+  --ui-border: #d3d3d9;
+  --ui-border-subtle: #e6e6ea;
+  --ui-border-control: #8b8b96;
+  --ui-text: #242429;
+  --ui-muted: #60606b;
+  --ui-accent: #5263a3;
+  --ui-accent-hover: #43538e;
+  --ui-accent-soft: #edf0fa;
+  --ui-focus: #5263a3;
+  --ui-danger: #ad303a;
+  --ui-danger-soft: #fbeef0;
+  --ui-scrollbar: #9797a2;
+  --ui-scrollbar-hover: #72727e;
+  color-scheme: light;
+}
+
+html[data-theme="dark"] {
+  --ui-bg: #19191c;
+  --ui-surface: #242428;
+  --ui-surface-alt: #202024;
+  --ui-hover: #303036;
+  --ui-pressed: #3a3a42;
+  --ui-input: #1e1e22;
+  --ui-border: #414149;
+  --ui-border-subtle: #333339;
+  --ui-border-control: #70707c;
+  --ui-text: #eeeeF1;
+  --ui-muted: #b0b0bb;
+  --ui-accent: #a6b3ec;
+  --ui-accent-hover: #c1caf3;
+  --ui-accent-soft: #30374e;
+  --ui-focus: #a6b3ec;
+  --ui-danger: #f2a0a9;
+  --ui-danger-soft: #40272d;
+  --ui-scrollbar: #767681;
+  --ui-scrollbar-hover: #9c9ca7;
+  --ui-on-accent: #1b2036;
+  --ui-overlay-shadow: 0 12px 40px rgb(0 0 0 / 40%);
+  --ui-popover-shadow: 0 4px 12px rgb(0 0 0 / 28%);
+  color-scheme: dark;
+}
+
+/* Compatibility aliases for existing chrome classes, not site colors. */
+:root, html[data-theme] {
+  --bg: var(--ui-bg);
+  --surface: var(--ui-surface);
+  --surface-alt: var(--ui-surface-alt);
+  --surface-soft: var(--ui-hover);
+  --border: var(--ui-border);
+  --border-light: var(--ui-border-subtle);
+  --text: var(--ui-text);
+  --muted: var(--ui-muted);
+  --primary: var(--ui-accent);
+  --primary-hover: var(--ui-accent-hover);
+  --primary-soft: var(--ui-accent-soft);
+  --danger: var(--ui-danger);
+  --danger-soft: var(--ui-danger-soft);
+  --radius: var(--ui-radius-panel);
+  --radius-sm: var(--ui-radius-control);
+  --shadow: none;
+}

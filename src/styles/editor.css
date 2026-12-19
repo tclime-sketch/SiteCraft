@@ -1,0 +1,6 @@
+/* Keep historical widget/layout rules intact, but give chrome one authority.
+   Unlayered editor rules win over legacy theme/refresh specificity. */
+@import "./app.css" layer(legacy);
+@import "./settings.css" layer(legacy);
+@import "./tokens.css";
+@import "./chrome.css";

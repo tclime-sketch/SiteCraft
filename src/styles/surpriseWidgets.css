@@ -1,0 +1,55 @@
+.surprise-controls { display: flex; justify-content: center; align-items: center; gap: 10px; flex-wrap: wrap; margin-top: 20px; }
+.surprise-controls button, .sketch-toolbar input { font: inherit; }
+.surprise-controls button:not(.rich-button) { padding: 10px 16px; border: 1px solid #94a3b850; background: #94a3b812; color: inherit; border-radius: 12px; cursor: pointer; }
+.surprise-controls button:disabled { opacity: .5; cursor: wait; }
+:is(.surprise-orbit,.surprise-prism,.surprise-sketch,.surprise-garden,.surprise-wheel) { padding: 28px; overflow: hidden; }
+:is(.surprise-orbit,.surprise-sketch,.surprise-garden,.surprise-wheel) > small { display: block; opacity: .65; font-size: 11px; text-align: center; margin-top: 14px; }
+.surprise-orbit { text-align: center; background-image: radial-gradient(ellipse at 50% 40%,#6366f125,transparent 70%) !important; }
+.orbit-stage { position: relative; perspective: 1100px; height: 390px; margin-top: 28px; touch-action: pan-y; }
+.orbit-card { position: absolute; width: min(72%,360px); height: 360px; left: 50%; top: 8px; border: 1px solid #ffffff35; border-radius: 24px; background: linear-gradient(140deg,#1e2449,#10162c); color: #fff; box-shadow: 0 22px 65px #0005; overflow: hidden; transform: translateX(calc(-50% + var(--offset,0) * 70%)) translateZ(calc(var(--offset,0) * var(--offset,0) * -120px)) rotateY(calc(var(--offset,0) * -24deg)); transition: transform .6s ease,opacity .6s ease; }
+.orbit-card img { width: 100%; height: 155px; object-fit: cover; }
+.orbit-planet { width: 110px; height: 110px; margin: 24px auto 15px; border-radius: 50%; background: radial-gradient(circle at 30% 25%,#fff,var(--card-color),#111c42 75%); box-shadow: 0 0 55px color-mix(in srgb,var(--card-color),transparent 65%); position: relative; }
+.orbit-planet::after { content: ''; position: absolute; inset: 20% -24%; border: 8px solid color-mix(in srgb,var(--card-color),transparent 40%); transform: rotate(-24deg) rotateX(62deg); border-radius: 50%; }
+.orbit-copy { padding: 18px 24px; }
+.orbit-copy small { letter-spacing: .15em; font-size: 9px; opacity: .65; }
+.orbit-copy h4 { margin: 9px 0; font-size: 26px; letter-spacing: -.04em; }
+.orbit-copy p { margin: 0 0 15px; font-size: 13px; line-height: 1.5; opacity: .8; }
+.orbit-copy .rich-button { padding: 9px 15px; font-size: 12px; }
+.surprise-orbit [data-orbit-position] { min-width: 100px; font-size: 12px; }
+.prism-grid { display: grid; grid-template-columns: repeat(auto-fit,minmax(min(170px,100%),1fr)); gap: 16px; margin-top: 24px; }
+.prism-card { appearance: none; padding: 0; width: 100%; height: 255px; border: 0; background: transparent; color: #fff; font: inherit; text-align: center; cursor: pointer; perspective: 900px; }
+.prism-inner { display: block; position: relative; width: 100%; height: 100%; transform-style: preserve-3d; transition: transform .65s cubic-bezier(.2,.8,.2,1); }
+.prism-card[aria-pressed="true"] .prism-inner { transform: rotateY(180deg); }
+.prism-face { position: absolute; inset: 0; display: flex; flex-direction: column; justify-content: center; align-items: center; gap: 16px; padding: 24px 18px; border-radius: 22px; border: 1px solid #ffffff40; background: linear-gradient(145deg,color-mix(in srgb,var(--card-color),#111827 30%),#131a36); backface-visibility: hidden; box-shadow: 0 15px 35px #0f172a22; }
+.prism-face strong { font-size: 22px; letter-spacing: -.035em; }
+.prism-face small { font-size: 10px; opacity: .7; }
+.prism-gem { font-size: 56px; filter: drop-shadow(0 0 18px var(--card-color)); }
+.prism-back { transform: rotateY(180deg); background: linear-gradient(155deg,#151b35,#27345c); }
+.prism-back > span { font-size: 13px; line-height: 1.6; overflow: auto; }
+.sketch-toolbar { display: flex; gap: 18px; align-items: center; flex-wrap: wrap; font-size: 12px; margin: 22px 0 16px; }
+.sketch-toolbar label { display: flex; align-items: center; gap: 8px; }
+.sketch-toolbar input[type="color"] { width: 34px; height: 30px; border: 0; border-radius: 7px; padding: 2px; }
+.sketch-toolbar input[type="range"] { width: 90px; accent-color: var(--rich-accent); }
+.surprise-sketch canvas { display: block; width: 100%; height: auto; border: 1px solid #818cf860; border-radius: 18px; touch-action: none; cursor: crosshair; }
+.surprise-sketch [data-sketch-status] { font-size: 12px; text-align: center; opacity: .75; }
+.surprise-garden { text-align: center; background-image: radial-gradient(ellipse at 50% 35%,#10b98118,transparent 65%) !important; }
+.garden-scene { position: relative; max-width: 360px; margin: 20px auto 0; }
+.garden-tree { display: block; width: 100%; height: 250px; position: relative; }
+.garden-leaf { opacity: calc(.2 + var(--garden-growth,.25) * .8); transition: opacity 1s; }
+.garden-halo { position: absolute; width: 210px; height: 210px; border-radius: 50%; background: radial-gradient(circle,#34d39925,transparent 70%); left: calc(50% - 105px); top: 10px; }
+[data-focus-state="running"] .garden-halo { animation: garden-breathe 10s ease-in-out infinite; }
+.garden-clock { display: grid; gap: 6px; margin: 0 auto 20px; }
+.garden-clock strong { font-size: 42px; letter-spacing: -.04em; font-variant-numeric: tabular-nums; }
+.garden-clock span { font-size: 12px; opacity: .7; }
+.surprise-garden progress { width: min(100%,360px); height: 6px; accent-color: #34d399; border: 0; border-radius: 5px; }
+.surprise-garden [data-garden-status] { font-size: 12px; line-height: 1.6; opacity: .8; }
+@keyframes garden-breathe { 0%,100% { transform: scale(.8); opacity: .5; } 40% { transform: scale(1.3); opacity: 1; } }
+.surprise-wheel { text-align: center; }
+.wheel-stage { width: min(100%,320px); position: relative; margin: 25px auto 18px; filter: drop-shadow(0 14px 28px #6366f135); }
+.wheel-stage svg { width: 100%; height: auto; display: block; }
+.wheel-disc { transform-origin: 160px 160px; }
+.wheel-pointer { position: absolute; z-index: 1; left: calc(50% - 12px); top: -10px; color: #fbbf24; font-size: 28px; text-shadow: 0 3px 4px #0005; }
+.wheel-legend { display: grid; grid-template-columns: repeat(auto-fit,minmax(120px,1fr)); gap: 8px 26px; padding-left: 25px; text-align: left; font-size: 12px; }
+.wheel-legend li { padding: 7px; border-bottom: 1px solid #94a3b830; }
+.surprise-wheel [data-wheel-result] { font-size: 17px; font-weight: 650; min-height: 26px; }
+@media (prefers-reduced-motion: reduce) { .orbit-card,.prism-inner,.garden-leaf { transition: none; } .garden-halo { animation: none !important; } }

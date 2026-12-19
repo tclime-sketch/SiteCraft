@@ -1,0 +1,601 @@
+import { create } from 'zustand';
+import { nanoid } from 'nanoid';
+import type { AnyBlock, BlockType, WidgetAppearance } from '../types/blocks';
+import { pageLayout, type PageLayout } from '../editor/widgetDesign';
+import { defaultProps } from '../editor/blockRegistry';
+import { getCatalogWidget } from '../editor/widgetCatalog';
+
+export type PageSettings = {
+  layout: PageLayout;
+  layoutGap: number;
+  layoutPadding: number;
+  backgroundColor: string;
+  backgroundImageSrc: string;
+  backgroundImageFileName: string;
+  backgroundSize: 'cover' | 'contain' | 'auto';
+  backgroundMusicSrc: string;
+  backgroundMusicFileName: string;
+  backgroundMusicAutoplay: boolean;
+  backgroundMusicLoop: boolean;
+  backgroundMusicVolume: number;
+  useGlobalWidgetColors: boolean;
+  widgetBackgroundColor: string;
+  widgetTextColor: string;
+};
+
+export const defaultPageSettings: PageSettings = {
+  layout: 'free',
+  layoutGap: 24,
+  layoutPadding: 32,
+  backgroundColor: '#ffffff',
+  backgroundImageSrc: '',
+  backgroundImageFileName: '',
+  backgroundSize: 'cover',
+  backgroundMusicSrc: '',
+  backgroundMusicFileName: '',
+  backgroundMusicAutoplay: false,
+  backgroundMusicLoop: true,
+  backgroundMusicVolume: 50,
+  useGlobalWidgetColors: false,
+  widgetBackgroundColor: '#f1f5f9',
+  widgetTextColor: '#1f2937',
+};
+
+export type SitePage = {
+  id: string;
+  name: string;
+  blocks: AnyBlock[];
+  page: PageSettings;
+};
+
+function slugify(name: string): string {
+  return name
+    .toLowerCase()
+    .trim()
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-+|-+$/g, '') || 'page';
+}
+
+export function pageFileName(page: SitePage, index: number, all: SitePage[]): string {
+  if (index === 0) return 'index.html';
+  const base = slugify(page.name);
+  let name = base;
+  let n = 2;
+  const used = new Set<string>(['index']);
+  for (let i = 0; i < all.length; i++) {
+    if (i === 0) continue;
+    const b = slugify(all[i].name);
+    let candidate = b;
+    let k = 2;
+    while (used.has(candidate)) { candidate = `${b}-${k++}`; }
+    used.add(candidate);
+    if (all[i].id === page.id) { name = candidate; break; }
+  }
+  return `${name}.html`;
+}
+
+function makePage(name: string, blocks: AnyBlock[] = [], page: PageSettings = { ...defaultPageSettings }): SitePage {
+  return { id: nanoid(10), name, blocks, page: { ...defaultPageSettings, ...page } };
+}
+
+export function createDefaultPages(): SitePage[] {
+  return [makePage('Home')];
+}
+
+type EditorState = {
+  pages: SitePage[];
+  activePageId: string;
+  selectedId: string | null;
+  recordingMotionBlockId: string | null;
+  // derived-like accessors for active page
+  blocks: AnyBlock[];
+  page: PageSettings;
+  addBlock: (type: BlockType, x?: number, y?: number) => void;
+  updateBlock: (id: string, patch: Record<string, any>) => void;
+  setBlockAnimation: (id: string, animation: any) => void;
+  setBlockAppearance: (id: string, appearance: WidgetAppearance | undefined) => void;
+  setBlockDelay: (id: string, milliseconds: number) => void;
+  setBlockMotion: (id: string, motion: any) => void;
+  clearBlockMotion: (id: string) => void;
+  setRecordingMotionBlockId: (id: string | null) => void;
+  updatePage: (patch: Partial<PageSettings>) => void;
+  moveBlockBy: (id: string, dx: number, dy: number) => void;
+  setBlockPosition: (id: string, x: number, y: number) => void;
+  resizeBlock: (id: string, width: number) => void;
+  removeBlock: (id: string) => void;
+  selectBlock: (id: string | null) => void;
+  addPage: (name?: string) => void;
+  renamePage: (id: string, name: string) => void;
+  deletePage: (id: string) => void;
+  duplicatePage: (id: string) => void;
+  movePage: (id: string, direction: -1 | 1) => void;
+  makeHomePage: (id: string) => void;
+  setActivePage: (id: string) => void;
+  duplicateBlock: (id: string) => void;
+  cutBlock: (id: string) => void;
+  pasteBlock: () => void;
+  bringBlockForward: (id: string) => void;
+  sendBlockBackward: (id: string) => void;
+  loadProject: (data: any) => void;
+  clear: () => void;
+  undo: () => void;
+  redo: () => void;
+};
+
+function defaultWidth(type: BlockType): number {
+  switch (type) {
+    case 'heading': return 520;
+    case 'text': return 480;
+    case 'image': return 420;
+    case 'video': return 520;
+    case 'button': return 260;
+    case 'divider': return 500;
+    case 'spacer': return 400;
+    case 'animatedText': return 480;
+    case 'list': return 360;
+    case 'quote': return 460;
+    case 'link': return 280;
+    case 'box': return 420;
+    case 'emoji': return 160;
+    case 'audio': return 420;
+    case 'embed': return 520;
+    case 'marquee': return 600;
+    case 'card': return 340;
+    case 'iconText': return 360;
+    case 'imageCaption': return 420;
+    case 'gallery': return 620;
+    case 'faq': return 520;
+    case 'socialLinks': return 420;
+    case 'progressBar': return 420;
+    case 'codeBlock': return 460;
+    case 'navLinks': return 620;
+    case 'footer': return 700;
+    case 'featureList': return 360;
+    case 'hero': return 900;
+    case 'testimonial': return 460;
+    case 'pricing': return 320;
+    case 'stats': return 700;
+    case 'contactForm': return 460;
+    case 'ctaBanner': return 900;
+    case 'textDivider': return 500;
+    case 'table': return 560;
+    case 'announcementBar': return 900;
+    case 'teamMember': return 320;
+    case 'alert': return 420;
+    case 'logoCloud': return 700;
+    case 'timeline': return 480;
+    case 'rating': return 360;
+    case 'businessHours': return 360;
+    case 'contactDetails': return 360;
+    case 'imageLink': return 420;
+    case 'newsletter': return 460;
+    case 'map': return 700;
+    case 'whatsappButton': return 260;
+    case 'downloadButton': return 260;
+    case 'badge': return 160;
+    case 'sectionTitle': return 600;
+    case 'profileCard': return 340;
+    case 'servicesList': return 520;
+    case 'imageSlider': return 700;
+    case 'comparisonTable': return 620;
+    case 'counter': return 260;
+    case 'callout': return 520;
+    case 'pdfEmbed': return 700;
+    case 'cookieNotice': return 700;
+    case 'banner': return 980;
+    case 'splitSection': return 980;
+    case 'featureGrid': return 900;
+    case 'callNowButton': return 220;
+    case 'emailButton': return 220;
+    case 'eventCard': return 420;
+    case 'skillBars': return 420;
+    case 'portfolioCard': return 360;
+    case 'blogPostCard': return 360;
+    case 'authorBox': return 520;
+    case 'quoteWithPhoto': return 520;
+    case 'couponBanner': return 700;
+    case 'backToTop': return 200;
+    case 'whatsappFloat': return 220;
+    case 'directionsButton': return 240;
+    case 'shareButtons': return 420;
+    case 'priceMenu': return 520;
+    case 'infoList': return 420;
+    default: return getCatalogWidget(type)?.width ?? 420;
+  }
+}
+
+function nextY(blocks: AnyBlock[]): number {
+  if (blocks.length === 0) return 40;
+  let max = 40;
+  for (const b of blocks) {
+    const bottom = b.y + 120; // rough estimate
+    if (bottom > max) max = bottom;
+  }
+  return max + 20;
+}
+
+function createBlock(type: BlockType, x: number, y: number): AnyBlock {
+  return {
+    id: nanoid(10),
+    type,
+    x,
+    y,
+    width: defaultWidth(type),
+    props: defaultProps(type),
+  } as AnyBlock;
+}
+
+function getActivePage(state: { pages: SitePage[]; activePageId: string }): SitePage {
+  return state.pages.find((p) => p.id === state.activePageId) || state.pages[0];
+}
+
+function syncActive(state: { pages: SitePage[]; activePageId: string }): Pick<EditorState, 'blocks' | 'page'> {
+  const p = getActivePage(state);
+  return { blocks: p?.blocks || [], page: p?.page || { ...defaultPageSettings } };
+}
+
+function updateActivePage(state: EditorState, updater: (p: SitePage) => SitePage): Partial<EditorState> {
+  const pages = state.pages.map((p) => (p.id === state.activePageId ? updater(p) : p));
+  const active = pages.find((p) => p.id === state.activePageId) || pages[0];
+  return { pages, blocks: active.blocks, page: active.page };
+}
+
+function normalizeBlocks(blocks: any[]): AnyBlock[] {
+  if (!Array.isArray(blocks)) return [];
+  return blocks.map((b: any, i: number) => {
+    const type = b?.type || 'text';
+    const widget = getCatalogWidget(type);
+    const savedProps = b?.props && typeof b.props === 'object' ? b.props : {};
+    const props = widget ? { ...defaultProps(type), ...savedProps } : { ...savedProps };
+    // normalize asset srcs
+    if (typeof props.fileName === 'string' && props.fileName) props.src = `asset://${props.fileName}`;
+    if (typeof props.imageFileName === 'string' && props.imageFileName) props.imageSrc = `asset://${props.imageFileName}`;
+    if (props.reveal && props.reveal.props && typeof props.reveal.props === 'object') {
+      const rp = { ...props.reveal.props };
+      if (typeof rp.fileName === 'string' && rp.fileName) rp.src = `asset://${rp.fileName}`;
+      props.reveal = { ...props.reveal, props: rp };
+    }
+    if (Array.isArray(props.images)) {
+      props.images = props.images.map((img: any) => {
+        const n = { ...(img || {}) };
+        if (typeof n.fileName === 'string' && n.fileName) n.src = `asset://${n.fileName}`;
+        return n;
+      });
+    }
+    if (widget && Array.isArray(props.items)) {
+      props.items = props.items.map((item: any) => {
+        if (typeof item === 'string') return { title: item };
+        if (typeof item?.imageFileName === 'string' && item.imageFileName) {
+          return { ...item, imageSrc: `asset://${item.imageFileName}` };
+        }
+        return item && typeof item === 'object' ? item : {};
+      });
+    }
+    return {
+      id: typeof b?.id === 'string' ? b.id : `b_${Date.now()}_${i}`,
+      type,
+      x: typeof b?.x === 'number' ? b.x : 40,
+      y: typeof b?.y === 'number' ? b.y : 40 + i * 120,
+      width: typeof b?.width === 'number' ? b.width : 420,
+      animation: typeof b?.animation === 'string' ? b.animation : undefined,
+      appearAfterMs: Math.max(0, Math.min(3600000, Number(b?.appearAfterMs) || 0)),
+      appearance: b?.appearance && typeof b.appearance === 'object' ? { ...b.appearance } : undefined,
+      motion: b?.motion && Array.isArray(b.motion.points) ? { durationMs: Number(b.motion.durationMs) || 1000, points: b.motion.points.map((pt:any)=>({dx:Number(pt.dx)||0, dy:Number(pt.dy)||0, t:Number(pt.t)||0})) } : undefined,
+      props,
+    } as AnyBlock;
+  });
+}
+
+function normalizePageSettings(page: any): PageSettings {
+  const p = page && typeof page === 'object' ? { ...page } : {};
+  if (typeof p.backgroundImageFileName === 'string' && p.backgroundImageFileName) {
+    p.backgroundImageSrc = `asset://${p.backgroundImageFileName}`;
+  }
+  if (typeof p.backgroundMusicFileName === 'string' && p.backgroundMusicFileName) {
+    p.backgroundMusicSrc = `asset://${p.backgroundMusicFileName}`;
+  }
+  return { ...defaultPageSettings, ...p, layout: pageLayout(p.layout) };
+}
+
+function unwrapProjectData(data: any): any {
+  if (!data || typeof data !== 'object') return data;
+  if (Array.isArray(data.pages) || Array.isArray(data.blocks)) return data;
+  // common wrappers from AI responses
+  for (const k of ['project', 'site', 'data', 'result', 'output']) {
+    const v = (data as any)[k];
+    if (v && typeof v === 'object' && (Array.isArray(v.pages) || Array.isArray(v.blocks))) return v;
+  }
+  return data;
+}
+
+function loadProjectData(raw: any): { pages: SitePage[]; activePageId: string } {
+  const data = unwrapProjectData(raw);
+  // v2 multi-page
+  if (data && Array.isArray(data.pages)) {
+    const pages: SitePage[] = data.pages.map((p: any, idx: number) => ({
+      id: typeof p?.id === 'string' ? p.id : nanoid(10),
+      name: typeof p?.name === 'string' && p.name.trim() ? p.name : (idx === 0 ? 'Home' : `Page ${idx + 1}`),
+      blocks: normalizeBlocks(p?.blocks || []),
+      page: normalizePageSettings(p?.page || {}),
+    }));
+    const safePages = pages.length > 0 ? pages : createDefaultPages();
+    const activePageId =
+      typeof data.activePageId === 'string' && safePages.some((p) => p.id === data.activePageId)
+        ? data.activePageId
+        : safePages[0].id;
+    return { pages: safePages, activePageId };
+  }
+  // v1 single-page
+  const blocks = normalizeBlocks(data?.blocks || []);
+  const page = normalizePageSettings(data?.page || {});
+  const home = makePage('Home', blocks, page);
+  return { pages: [home], activePageId: home.id };
+}
+
+const initialPages = createDefaultPages();
+const historyPast: SitePage[][] = [];
+const historyFuture: SitePage[][] = [];
+let historyApplying = false;
+let lastHistoryPages = initialPages;
+let blockClipboard: AnyBlock | null = null;
+
+function clonePages(pages: SitePage[]): SitePage[] {
+  return JSON.parse(JSON.stringify(pages)) as SitePage[];
+}
+
+export const useEditorStore = create<EditorState>((set, get) => ({
+  pages: initialPages,
+  activePageId: initialPages[0].id,
+  selectedId: null,
+  recordingMotionBlockId: null,
+  blocks: initialPages[0].blocks,
+  page: initialPages[0].page,
+
+  addBlock: (type, x, y) =>
+    set((state) => {
+      const active = getActivePage(state);
+      const px = typeof x === 'number' ? Math.max(0, Math.round(x)) : 40;
+      const py = typeof y === 'number' ? Math.max(0, Math.round(y)) : nextY(active.blocks);
+      const block = createBlock(type, px, py);
+      const next = updateActivePage(state as EditorState, (p) => ({ ...p, blocks: [...p.blocks, block] }));
+      return { ...next, selectedId: block.id };
+    }),
+
+  updateBlock: (id, patch) =>
+    set((state) => updateActivePage(state as EditorState, (p) => ({
+      ...p,
+      blocks: p.blocks.map((b) => (b.id === id ? ({ ...b, props: { ...b.props, ...patch } } as AnyBlock) : b)),
+    }))),
+
+  setBlockAnimation: (id, animation) =>
+    set((state) => updateActivePage(state as EditorState, (p) => ({
+      ...p,
+      blocks: p.blocks.map((b) => (b.id === id ? ({ ...b, animation } as AnyBlock) : b)),
+    }))), 
+
+  setBlockDelay: (id, milliseconds) =>
+    set((state) => updateActivePage(state as EditorState, (p) => ({
+      ...p,
+      blocks: p.blocks.map((b) => b.id === id ? { ...b, appearAfterMs: Math.max(0, Math.min(3600000, milliseconds || 0)) } : b),
+    }))),
+
+  setBlockAppearance: (id, appearance) =>
+    set(state => updateActivePage(state as EditorState, page => ({
+      ...page, blocks: page.blocks.map(block => block.id === id ? { ...block, appearance } : block),
+    }))),
+
+  setBlockMotion: (id, motion) =>
+    set((state) => updateActivePage(state as EditorState, (p) => ({
+      ...p,
+      blocks: p.blocks.map((b) => (b.id === id ? ({ ...b, motion } as AnyBlock) : b)),
+    }))),
+
+  clearBlockMotion: (id) =>
+    set((state) => updateActivePage(state as EditorState, (p) => ({
+      ...p,
+      blocks: p.blocks.map((b) => (b.id === id ? ({ ...b, motion: undefined } as AnyBlock) : b)),
+    }))),
+
+  setRecordingMotionBlockId: (id) => set({ recordingMotionBlockId: id }),
+
+  moveBlockBy: (id, dx, dy) =>
+    set((state) => updateActivePage(state as EditorState, (p) => ({
+      ...p,
+      blocks: p.blocks.map((b) => (b.id === id ? ({ ...b, x: Math.max(0, Math.round(b.x + dx)), y: Math.max(0, Math.round(b.y + dy)) } as AnyBlock) : b)),
+    }))),
+
+  setBlockPosition: (id, x, y) =>
+    set((state) => updateActivePage(state as EditorState, (p) => ({
+      ...p,
+      blocks: p.blocks.map((b) => (b.id === id ? ({ ...b, x: Math.max(0, Math.round(x)), y: Math.max(0, Math.round(y)) } as AnyBlock) : b)),
+    }))),
+
+  resizeBlock: (id, width) =>
+    set((state) => updateActivePage(state as EditorState, (p) => ({
+      ...p,
+      blocks: p.blocks.map((b) => (b.id === id ? ({ ...b, width: Math.max(120, Math.round(width)) } as AnyBlock) : b)),
+    }))),
+
+  removeBlock: (id) =>
+    set((state) => {
+      const next = updateActivePage(state as EditorState, (p) => ({ ...p, blocks: p.blocks.filter((b) => b.id !== id) }));
+      return { ...next, selectedId: state.selectedId === id ? null : state.selectedId };
+    }),
+
+  selectBlock: (id) => set({ selectedId: id }),
+
+  updatePage: (patch) =>
+    set((state) => updateActivePage(state as EditorState, (p) => ({ ...p, page: { ...p.page, ...patch } }))),
+
+  addPage: (name) =>
+    set((state) => {
+      const base = name?.trim() || `Page ${state.pages.length + 1}`;
+      const page = makePage(base);
+      const pages = [...state.pages, page];
+      return { pages, activePageId: page.id, selectedId: null, blocks: page.blocks, page: page.page };
+    }),
+
+  renamePage: (id, name) =>
+    set((state) => {
+      const clean = name.trim();
+      if (!clean) return {};
+      const pages = state.pages.map((p) => (p.id === id ? { ...p, name: clean } : p));
+      return { pages, ...syncActive({ pages, activePageId: state.activePageId }) };
+    }),
+
+  deletePage: (id) =>
+    set((state) => {
+      if (state.pages.length <= 1) return {};
+      const pages = state.pages.filter((p) => p.id !== id);
+      const activePageId = state.activePageId === id ? pages[0].id : state.activePageId;
+      return { pages, activePageId, selectedId: null, ...syncActive({ pages, activePageId }) };
+    }),
+
+  duplicatePage: (id) =>
+    set((state) => {
+      const src = state.pages.find((p) => p.id === id);
+      if (!src) return {};
+      const blockIds = new Map(src.blocks.map(b => [b.id, nanoid(10)]));
+      const copy: SitePage = {
+        id: nanoid(10),
+        name: `${src.name} copy`,
+        blocks: src.blocks.map((b) => {
+          const props = JSON.parse(JSON.stringify(b.props));
+          if (props.targetBlockId) props.targetBlockId = blockIds.get(props.targetBlockId) || '';
+          return { ...b, id: blockIds.get(b.id)!, props };
+        }) as AnyBlock[],
+        page: { ...src.page },
+      };
+      const idx = state.pages.findIndex((p) => p.id === id);
+      const pages = [...state.pages.slice(0, idx + 1), copy, ...state.pages.slice(idx + 1)];
+      return { pages, activePageId: copy.id, selectedId: null, blocks: copy.blocks, page: copy.page };
+    }),
+
+  setActivePage: (id) =>
+    set((state) => {
+      if (!state.pages.some((p) => p.id === id)) return {};
+      return { activePageId: id, selectedId: null, ...syncActive({ pages: state.pages, activePageId: id }) };
+    }),
+
+  movePage: (id, direction) =>
+    set((state) => {
+      const idx = state.pages.findIndex((p) => p.id === id);
+      if (idx < 0) return {};
+      const nextIdx = idx + direction;
+      if (nextIdx < 0 || nextIdx >= state.pages.length) return {};
+      const pages = [...state.pages];
+      const [item] = pages.splice(idx, 1);
+      pages.splice(nextIdx, 0, item);
+      return { pages, ...syncActive({ pages, activePageId: state.activePageId }) };
+    }),
+
+  makeHomePage: (id) =>
+    set((state) => {
+      const idx = state.pages.findIndex((p) => p.id === id);
+      if (idx <= 0) return {};
+      const pages = [...state.pages];
+      const [item] = pages.splice(idx, 1);
+      pages.unshift(item);
+      return { pages, ...syncActive({ pages, activePageId: state.activePageId }) };
+    }),
+
+  duplicateBlock: (id) =>
+    set((state) => {
+      const active = getActivePage(state);
+      const src = active.blocks.find((b) => b.id === id);
+      if (!src) return {};
+      const copy = { ...JSON.parse(JSON.stringify(src)), id: nanoid(10), x: (src.x || 0) + 24, y: (src.y || 0) + 24 } as AnyBlock;
+      const next = updateActivePage(state as EditorState, (p) => ({ ...p, blocks: [...p.blocks, copy] }));
+      return { ...next, selectedId: copy.id };
+    }),
+
+  cutBlock: (id) =>
+    set((state) => {
+      const active = getActivePage(state);
+      const source = active.blocks.find((block) => block.id === id);
+      if (!source) return {};
+      blockClipboard = JSON.parse(JSON.stringify(source)) as AnyBlock;
+      const next = updateActivePage(state as EditorState, (p) => ({ ...p, blocks: p.blocks.filter((block) => block.id !== id) }));
+      return { ...next, selectedId: state.selectedId === id ? null : state.selectedId };
+    }),
+
+  pasteBlock: () =>
+    set((state) => {
+      if (!blockClipboard) return {};
+      const active = getActivePage(state);
+      const copy = {
+        ...JSON.parse(JSON.stringify(blockClipboard)),
+        id: nanoid(10),
+        x: (blockClipboard.x || 0) + 24,
+        y: (blockClipboard.y || 0) + 24,
+      } as AnyBlock;
+      const next = updateActivePage(state as EditorState, (p) => ({ ...p, blocks: [...p.blocks, copy] }));
+      return { ...next, selectedId: copy.id };
+    }),
+
+  bringBlockForward: (id) =>
+    set((state) => updateActivePage(state as EditorState, (p) => {
+      const idx = p.blocks.findIndex((b) => b.id === id);
+      if (idx < 0 || idx === p.blocks.length - 1) return p;
+      const blocks = [...p.blocks];
+      const [item] = blocks.splice(idx, 1);
+      blocks.splice(idx + 1, 0, item);
+      return { ...p, blocks };
+    })),
+
+  sendBlockBackward: (id) =>
+    set((state) => updateActivePage(state as EditorState, (p) => {
+      const idx = p.blocks.findIndex((b) => b.id === id);
+      if (idx <= 0) return p;
+      const blocks = [...p.blocks];
+      const [item] = blocks.splice(idx, 1);
+      blocks.splice(idx - 1, 0, item);
+      return { ...p, blocks };
+    })),
+
+  loadProject: (data) =>
+    set(() => {
+      const loaded = loadProjectData(data);
+      return { ...loaded, selectedId: null, ...syncActive(loaded) };
+    }),
+
+  clear: () =>
+    set(() => {
+      const pages = createDefaultPages();
+      return { pages, activePageId: pages[0].id, selectedId: null, blocks: pages[0].blocks, page: pages[0].page };
+    }),
+  undo: () => {
+    const previous = historyPast.pop();
+    if (!previous) return;
+    const current = clonePages(get().pages);
+    historyFuture.push(current);
+    historyApplying = true;
+    set((state) => {
+      const activePageId = previous.some((page) => page.id === state.activePageId) ? state.activePageId : previous[0]?.id;
+      return { pages: previous, activePageId, selectedId: null, ...syncActive({ pages: previous, activePageId }) };
+    });
+    historyApplying = false;
+  },
+  redo: () => {
+    const next = historyFuture.pop();
+    if (!next) return;
+    const current = clonePages(get().pages);
+    historyPast.push(current);
+    historyApplying = true;
+    set((state) => {
+      const activePageId = next.some((page) => page.id === state.activePageId) ? state.activePageId : next[0]?.id;
+      return { pages: next, activePageId, selectedId: null, ...syncActive({ pages: next, activePageId }) };
+    });
+    historyApplying = false;
+  },
+}));
+
+useEditorStore.subscribe((state) => {
+  if (state.pages === lastHistoryPages) return;
+  if (!historyApplying) {
+    historyPast.push(clonePages(lastHistoryPages));
+    if (historyPast.length > 100) historyPast.shift();
+    historyFuture.length = 0;
+  }
+  lastHistoryPages = state.pages;
+});
