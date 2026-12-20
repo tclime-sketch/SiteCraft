@@ -24,6 +24,9 @@ export type ExportResult = {
 };
 
 const api = {
+  openStaticSite: () => ipcRenderer.invoke('static-open'),
+  readStaticFile: (id: string, name: string) => ipcRenderer.invoke('static-read', id, name),
+  saveStaticFile: (id: string, name: string, original: string, text: string) => ipcRenderer.invoke('static-save', id, name, original, text),
   pickAsset: (kind: AssetKind): Promise<PickedAsset | null> =>
     ipcRenderer.invoke('pick-asset', kind),
   exportSite: (payload: ExportPayload): Promise<ExportResult> =>

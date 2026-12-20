@@ -1,3 +1,4 @@
+export type StaticSite = { id: string; name: string; sources: string[]; index: string };
 export type AssetKind = 'image' | 'video' | 'audio' | 'file';
 
 export type PickedAsset = {
@@ -26,6 +27,9 @@ declare global {
 
   interface Window {
     api: {
+      openStaticSite: () => Promise<StaticSite | null>;
+      readStaticFile: (id: string, name: string) => Promise<string>;
+      saveStaticFile: (id: string, name: string, original: string, text: string) => Promise<void>;
       pickAsset: (kind: AssetKind) => Promise<PickedAsset | null>;
       exportSite: (payload: ExportPayload) => Promise<ExportResult>;
       saveProject: (payload: { project: any; assets: { fileName: string }[] }) => Promise<ExportResult & { project?: any }>;

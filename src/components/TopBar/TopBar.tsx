@@ -4,8 +4,12 @@ import { serializeSite, collectAssetFileNames } from '../../editor/serialize';
 import AIBuilderModal from '../AI/AIBuilderModal';
 import SettingsPage from '../Settings/SettingsPage';
 import Icon from '../UI/Icon';
+import type { StaticSite } from '../../types/global';
 
 type Props = {
+  onOpenStatic: (site: StaticSite) => void;
+  viewCode: boolean;
+  onViewCode: () => void;
   onPreview: () => void;
   theme: 'light' | 'dark';
   onToggleTheme: () => void;
@@ -16,7 +20,7 @@ type Props = {
   onResetPreviewPosition: () => void;
 };
 
-export default function TopBar({ onPreview, theme, onToggleTheme, zoom, onZoomChange, livePreviewVisible, onLivePreviewChange, onResetPreviewPosition }: Props) {
+export default function TopBar({ onOpenStatic, viewCode, onViewCode, onPreview, theme, onToggleTheme, zoom, onZoomChange, livePreviewVisible, onLivePreviewChange, onResetPreviewPosition }: Props) {
   const pages = useEditorStore((s) => s.pages);
   const activePageId = useEditorStore((s) => s.activePageId);
   const clear = useEditorStore((s) => s.clear);
@@ -125,6 +129,14 @@ export default function TopBar({ onPreview, theme, onToggleTheme, zoom, onZoomCh
         <span className="topbar-subtitle">Website editor</span>
       </div>
       <div className="topbar-right">
+        <button className="btn btn-ghost" type="button" onClick={async () => {
+          if (!window.api?.openStaticSite) { setStatus('Open static site in the desktop app.'); return; }
+          try {
+            const site = await window.api.openStaticSite();
+            if (site) onOpenStatic(site);
+          } catch (error) { setStatus(String(error)); }
+        }}>Open static site</button>
+        <button className="btn btn-ghost" type="button" aria-pressed={viewCode} onClick={onViewCode}>View code</button>
         {status && <span className="topbar-status" role="status" title={status}>{status}</span>}
         <div className="zoom-control">
           <button className="btn btn-ghost zoom-button" type="button" title="Adjust interface zoom" onClick={() => onZoomChange(zoom >= 1.5 ? 0.7 : Math.min(1.5, Math.round((zoom + 0.1) * 10) / 10))}>

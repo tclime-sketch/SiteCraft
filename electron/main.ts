@@ -6,6 +6,7 @@ import { pathToFileURL } from 'url';
 import { exportSite } from './ipc/export';
 import { saveProject, openProject, openProjectPath, getRecentProjects, clearRecentProjects } from './ipc/project';
 import { generateAiSite } from './ipc/ai';
+import { registerStaticSites } from './ipc/staticSite';
 
 const isDev = !!process.env.VITE_DEV_SERVER_URL;
 
@@ -71,6 +72,7 @@ async function createWindow(): Promise<void> {
 }
 
 protocol.registerSchemesAsPrivileged([
+  { scheme: 'static-site', privileges: { standard: true, secure: true, corsEnabled: true } },
   {
     scheme: 'asset',
     privileges: {
@@ -83,6 +85,7 @@ protocol.registerSchemesAsPrivileged([
 ]);
 
 app.whenReady().then(() => {
+  registerStaticSites();
   session.defaultSession.webRequest.onBeforeSendHeaders(
     { urls: ['https://www.youtube.com/embed/*', 'https://www.youtube-nocookie.com/embed/*'] },
     (details, callback) => callback({ requestHeaders: youtubeRequestHeaders(details.url, details.requestHeaders) }),

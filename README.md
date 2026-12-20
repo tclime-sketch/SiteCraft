@@ -1,30 +1,15 @@
-# SiteCraft
-
-<div align="center">
-  <img src="public/icon.png" alt="SiteCraft logo" width="88">
-</div>
-
-<h1 align="center">SiteCraft</h1>
-
 <p align="center">
-  <strong>Build your site, block by block.</strong><br>
-  A visual desktop website builder with drag-and-drop widgets, interactive previews, and static-site export.
+  <img src="docs/banner.svg" alt="SiteCraft 3.0.1 — Build your site, block by block. Drag & drop widgets, static HTML / CSS, preview & export." width="100%">
 </p>
 
-<div align="center" style="margin: 24px 0; padding: 16px; background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); border-radius: 12px; color: white; max-width: 600px; margin-left: auto; margin-right: auto;">
-  <h2 style="margin-top: 0; color: white;">SiteCraft 3.0.0</h2>
-  <p style="margin-bottom: 0; opacity: 0.9;">
-    The editing canvas now uses the same widget HTML, CSS and appearance skins as Preview and export.
-  </p>
-</div>
-
 <p align="center">
-  <a href="https://img.shields.io/badge/version-3.0.0-2563eb?style=for-the-badge">
-    <img src="https://img.shields.io/badge/version-3.0.0-2563eb?style=for-the-badge" alt="Version 3.0.0">
+  <a href="https://github.com/tclime-sketch/SiteCraft/releases/tag/3.0.1">
+    <img alt="Version 3.0.1" src="https://img.shields.io/badge/version-3.0.1-4f46e5?style=for-the-badge">
   </a>
-  <a href="https://img.shields.io/badge/platform-Linux%20%7C%20Windows-6366f1?style=for-the-badge">
-    <img src="https://img.shields.io/badge/platform-Linux%20%7C%20Windows-6366f1?style=for-the-badge" alt="Linux and Windows">
+  <a href="https://github.com/tclime-sketch/SiteCraft/releases/tag/3.0.1">
+    <img alt="Download release" src="https://img.shields.io/badge/release-v3.0.1-0ea5e9?style=for-the-badge">
   </a>
+  <img alt="License MIT" src="https://img.shields.io/badge/license-MIT-10b981?style=for-the-badge">
 </p>
 
 <p align="center">
@@ -38,21 +23,86 @@
 
 ## What is SiteCraft?
 
-Create landing pages, portfolios, business websites, and playful interactive experiences without writing page code. Edit locally, save your project, and export a static website you can host on any static hosting service.
+**SiteCraft is a local desktop website builder with two ways to work.**
+
+- **Visual widget editor** — drag, arrange, resize, and style widgets on a canvas. Apply motion, test interactions in Preview, then export a self-contained static website.
+- **Static site editor** — open an existing folder of plain HTML and CSS, view the page where widgets normally live, and edit its source files beside the canvas. No widgets or conversion required.
+
+Everything runs locally on your computer. Save editable projects, export a ZIP or folder, and host the result on any static hosting service.
 
 > **Beta software:** save your work regularly. External embeds and connected services require internet access and remain subject to their providers' restrictions.
 
+## A quick look
+
+<p align="center">
+  <img src="docs/editor-screenshot.png" alt="SiteCraft editor showing the widget canvas, page layouts, and properties panel" width="100%">
+</p>
+
+<p align="center">
+  <em>The visual canvas uses the same widget HTML, CSS, and appearance skins as Preview and export.</em>
+</p>
+
 ## ✨ Highlights
 
-- **Visual editor:** drag, position, resize, duplicate, and reorder widgets
-- **Multi-page projects:** create pages and connect them with internal links
-- **Five page layouts:** free placement, single column, two columns, three columns, and Hero + cards
-- **Design studio:** customize widget spacing, corners, borders, surface colors, opacity, and shadows
-- **Interactive Preview:** test the generated site in Fit, Desktop, Tablet, and Mobile views
-- **Draggable Live Preview:** keep a desktop preview nearby while editing
-- **Portable exports:** generate a ZIP or folder containing HTML, CSS, JavaScript, and uploaded assets
-- **Workspace preferences:** light/dark themes, interface zoom, and remembered Live Preview settings
-- **Motion tools:** record widget movement, apply animations, and delay a widget's appearance
+| | |
+|---|---|
+| 🧱 **Visual editor** | Drag, position, resize, duplicate, and reorder widgets. |
+| 🗂️ **Multi-page projects** | Create pages and connect them with internal links. |
+| 🧩 **Five page layouts** | Free placement, single column, two columns, three columns, and Hero + cards. |
+| 🎨 **Design studio** | Customize widget spacing, corners, borders, surface colors, opacity, and shadows. |
+| 👁️ **Interactive Preview** | Test the generated site in Match canvas, Fit, Desktop, Tablet, and Mobile views. |
+| 🪟 **Draggable Live Preview** | Keep a desktop preview nearby while editing. |
+| 📦 **Portable exports** | Generate a ZIP or folder containing HTML, CSS, JavaScript, and uploaded assets. |
+| ⚙️ **Workspace preferences** | Light/dark themes, interface zoom, and remembered Live Preview settings. |
+| 🎬 **Motion tools** | Record widget movement, apply animations, and delay a widget's appearance. |
+| 🧑‍💻 **Static HTML & CSS** | Open a non-widget site folder and edit its pages and stylesheets directly. |
+
+## 🚀 Getting started
+
+### Download SiteCraft 3.0.1
+
+| Platform | Package | Download |
+|---|---|---|
+| **Linux x64** | `SiteCraft-3.0.1-x86_64.AppImage` | [Download](https://github.com/tclime-sketch/SiteCraft/releases/download/3.0.1/SiteCraft-3.0.1-x86_64.AppImage) |
+| **Windows x64** | `SiteCraft-3.0.1-Portable.exe` | [Download](https://github.com/tclime-sketch/SiteCraft/releases/download/3.0.1/SiteCraft-3.0.1-Portable.exe) |
+
+On Linux, make the AppImage executable before launching it:
+
+```bash
+chmod +x SiteCraft-3.0.1-x86_64.AppImage
+./SiteCraft-3.0.1-x86_64.AppImage
+```
+
+Binary packages are separate from the source code; cloning this repository does not install the application.
+
+### Build with widgets
+
+1. Drag widgets from the widget bar onto the canvas
+2. Select a widget to edit its content and appearance in **Properties**
+3. Choose a **Page layout**, or use free layout to position widgets yourself
+4. Add more pages and internal links as needed
+5. Open **Preview** to try interactions and check different screen sizes
+6. Save your editable project through **Settings → Projects**
+7. Export the finished website as a ZIP or folder
+
+**Layout tips**
+
+- Automatic layouts arrange existing widgets; they do not add sample content
+- Use at least three widgets to see the differences between the layout patterns
+- Use the ↑ / ↓ controls to change widget order
+- The editor keeps desktop columns visible. Preview and exported sites stack columns below **560 px**
+- Returning to free layout preserves your original widget coordinates
+
+### Work with a static HTML/CSS site
+
+1. Click **Open static site** on the top bar and choose a folder containing an `.html` page
+2. The site appears in the main canvas area with its local styles and images
+3. Click **Edit HTML/CSS** on the top bar to open the source panel beside the canvas
+4. Pick an `.html` or `.css` file, edit it, then click **Save file and refresh**
+5. Use the page selector to preview other HTML pages in the folder
+6. Click **Back to widgets** to return to the project you had open
+
+> Scripts are disabled in the static-site canvas. Changes are saved to the original files; **Reload from disk** discards local edits to the selected file. In a widget project, **View code** shows the generated HTML and CSS read-only.
 
 ## Widgets
 
@@ -94,42 +144,6 @@ Additional tools include Google Search, Print Page, remembered toggles, calendar
 
 The five newest experiences are available in the **Surprises** category.
 
-## 🚀 Getting started
-
-### Using a packaged build
-
-Use a packaged build when provided, or [build from source](#development). Binary packages are separate from the source code; cloning this repository does not install the application.
-
-| Platform | Package |
-|---|---|
-| Linux x64 | `SiteCraft-3.0.0-x86_64.AppImage` |
-| Windows x64 | `SiteCraft-3.0.0-Portable.exe` |
-
-On Linux, make the AppImage executable before launching it:
-
-```bash
-chmod +x SiteCraft-3.0.0-x86_64.AppImage
-./SiteCraft-3.0.0-x86_64.AppImage
-```
-
-### Build your first page
-
-1. Drag widgets from the widget bar onto the canvas
-2. Select a widget to edit its content and appearance in **Properties**
-3. Choose a **Page layout**, or use free layout to position widgets yourself
-4. Add more pages and internal links as needed
-5. Open **Preview** to try interactions and check different screen sizes
-6. Save your editable project through **Settings → Projects**
-7. Export the finished website as a ZIP or folder
-
-#### Layout tips
-
-- Automatic layouts arrange existing widgets; they do not add sample content
-- Use at least three widgets to see the differences between the layout patterns
-- Use the ↑ / ↓ controls to change widget order
-- The editor keeps desktop columns visible. Preview and exported sites stack columns below **560 px**
-- Returning to free layout preserves your original widget coordinates
-
 ## 📤 Export and publish
 
 Choose **Export → Export as ZIP** or **Export as Folder**.
@@ -149,9 +163,9 @@ Upload the exported files to a static host such as Cloudflare Pages, GitHub Page
 
 > **Visitors do not need SiteCraft, Electron, Node.js, or a SiteCraft account to view the exported website.**
 
-> An exported website is not the editable project file. Keep your saved project if you want to continue editing it in SiteCraft.
+> An exported website is not the editable project file. Keep your saved project if you want to continue editing it in SiteCraft. Static sites opened with **Open static site** stay as plain HTML/CSS files in their original folder.
 
-## 🛠️ Development
+## Development
 
 ### Requirements
 
@@ -216,24 +230,25 @@ To use a specific Electron binary on Linux:
 SITECRAFT_TEST_ELECTRON=/path/to/electron npm run test:regressions
 ```
 
-A production smoke test is also available after building the renderer:
+Additional focused checks after building the renderer:
 
 ```bash
 /path/to/electron tests/production-smoke.cjs
+/path/to/electron tests/static-workspace.cjs
 ```
 
 ### Project structure
 
 ```text
-electron/              Desktop application, IPC, project handling, and export
-src/components/        Editor interface, canvas, properties, settings, and previews
-src/editor/           Widget catalog, shared runtimes, and site serialization
-src/store/            Editor state and project operations
-src/styles/           Application and widget styles
-src/types/            Shared TypeScript types
-tests/                Functional regressions and production smoke tests
-public/               Renderer assets
-build/                Packaging resources
+electron/              Desktop application, IPC, project handling, static sites, and export
+src/components/        Editor interface, canvas, properties, settings, previews, and source editors
+src/editor/            Widget catalog, shared runtimes, and site serialization
+src/store/             Editor state and project operations
+src/styles/            Application and widget styles
+src/types/             Shared TypeScript types
+tests/                 Functional regressions and smoke tests
+public/                Renderer assets
+build/                 Packaging resources
 ```
 
 **Built with:** Electron, React, TypeScript, Vite, Zustand, dnd-kit, and JSZip.
@@ -255,28 +270,15 @@ Source files are available directly in this repository. Generated builds and `no
 | Move by 10 px in free layout | `Shift` + arrow keys |
 | Deselect / close Preview | `Esc` |
 
-In automatic layouts, arrow keys reorder the selected widget instead of moving its free-layout coordinates.
+In automatic layouts, arrow keys reorder the selected widget instead of moving its free-layout coordinates. In the static-site source editor, `Ctrl + S` saves the current file.
 
-## 🆕 What's new in 3.0.0
+## 🆕 What's new in 3.0.1
 
-- The editing canvas now uses the same widget HTML, CSS and appearance skins as Preview and export
-- Preview opens at **Match canvas** width by default; Live Preview uses the actual canvas width rather than a forced 1000px minimum
-- Unified widget padding, typography, responsive breakpoints and free-layout page sizing
-- Retained the professional editor chrome and shared foundation for all 339 widgets, including the redesigned catalog defaults
-- Updated Linux AppImage and Windows portable packaging to 3.0.0
-
-### Previous release: 2.0.2
-
-- Rebranded the application as **SiteCraft** with a new ArtCraft-inspired engraved bear app icon
-- Updated package metadata, window titles, project dialogs, and workspace preferences for the new name
-- Included everything from **2.0.1**:
-  - Added **Orbital Deck, Prism Cards, Neon Sketch, Focus Garden, and Lucky Wheel**
-  - Separated audio-only widgets from videos and other visual media
-  - Fixed scrollbars covering widget names at different interface zoom levels
-  - Added distinct layout miniatures and corrected desktop/mobile preview inconsistencies
-  - Added device-size Preview controls, anchor navigation, downloads, and Escape handling
-  - Prevented Live Preview from automatically starting media
-  - Renamed the game to **Habitation Run**, without a numbered suffix
+- **Open static site:** choose a folder of plain HTML/CSS and view it in the main canvas area
+- **Edit HTML/CSS:** edit page and stylesheet source beside the canvas, save back to disk, and refresh the preview
+- **View code:** inspect the generated HTML and CSS of a widget project read-only
+- Static-site previews load relative local assets with scripts disabled; unsaved edits prompt before leaving
+- **Previous:** 3.0.0 unified the canvas, Preview, and export rendering across all 339 widgets
 
 ## ⚠️ Known limitations
 
@@ -296,7 +298,7 @@ Open an [issue](https://github.com/tclime-sketch/SiteCraft/issues) for bugs or f
 
 For a bug report, include your operating system, SiteCraft version, reproduction steps, expected behavior, and screenshots or error messages when possible. Remove private content before sharing project files.
 
-Before submitting code changes, run the type checks and regression suite. For widget changes, check both the editor and exported site.
+Before submitting code changes, run the type checks and regression suite. For widget changes, check both the editor and exported site. For static-site changes, test HTML/CSS editing, saving, and returning to widgets.
 
 ## 📄 License
 

@@ -15,6 +15,9 @@ import PropertiesPanel from './components/Properties/PropertiesPanel';
 import PreviewModal from './components/Preview/PreviewModal';
 import LivePreview from './components/Preview/LivePreview';
 import PageTabs from './components/Pages/PageTabs';
+import StaticWorkspace from './components/StaticSite/StaticWorkspace';
+import WidgetSource from './components/StaticSite/WidgetSource';
+import type { StaticSite } from './types/global';
 import Icon, { paletteIcon } from './components/UI/Icon';
 import { useEditorStore } from './store/editorStore';
 import { WIDGETS } from './editor/blockRegistry';
@@ -36,6 +39,8 @@ export default function App() {
   const moveBlockBy = useEditorStore((s) => s.moveBlockBy);
   const [activePaletteType, setActivePaletteType] = useState<BlockType | null>(null);
   const [showPreview, setShowPreview] = useState(false);
+  const [staticSite, setStaticSite] = useState<StaticSite | null>(null);
+  const [viewCode, setViewCode] = useState(false);
   const [theme, setTheme] = useState<Theme>(getInitialTheme);
   const [zoom, setZoom] = useState(() => Math.min(1.5, Math.max(0.7, Math.round((Number(localStorage.getItem('sitecraft-zoom')) || 1) * 10) / 10)));
   const [livePreviewVisible, setLivePreviewVisible] = useState(() => localStorage.getItem('sitecraft-live-preview-hidden') !== 'true');
@@ -58,7 +63,7 @@ export default function App() {
 
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
-      if (showPreview) return;
+      if (showPreview || staticSite) return;
       if (document.querySelector('dialog[open]')) return;
       if (e.defaultPrevented) return;
       const target = e.target as HTMLElement | null;
@@ -134,7 +139,7 @@ export default function App() {
     };
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [showPreview]);
+  }, [showPreview, staticSite]);
 
   const sensors = useSensors(
     useSensor(PointerSensor, {
@@ -188,10 +193,15 @@ export default function App() {
     ? WIDGETS.find((w) => w.type === activePaletteType)
     : null;
 
+  if (staticSite) return <div className="app"><StaticWorkspace site={staticSite} onClose={() => setStaticSite(null)} /></div>;
+
   return (
     <DndContext sensors={sensors} onDragStart={handleDragStart} onDragEnd={handleDragEnd}>
       <div className="app">
         <TopBar
+          onOpenStatic={setStaticSite}
+          viewCode={viewCode}
+          onViewCode={() => setViewCode(value => !value)}
           onPreview={() => setShowPreview(true)}
           theme={theme}
           onToggleTheme={() => setTheme((t) => (t === 'dark' ? 'light' : 'dark'))}
@@ -211,7 +221,7 @@ export default function App() {
               <PageTabs />
               <Canvas />
             </div>
-            <PropertiesPanel />
+            {viewCode ? <WidgetSource /> : <PropertiesPanel />}
           </div>
         </div>
         <LivePreview visible={livePreviewVisible} onVisibleChange={setLivePreviewVisible} positionReset={previewPositionReset} />

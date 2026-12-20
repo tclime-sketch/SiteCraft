@@ -1,0 +1,27 @@
+.static-workspace {
+  display: flex;
+  flex: 1;
+  min-height: 0;
+  gap: 12px;
+  padding: 12px;
+}
+.static-canvas, .source-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  min-height: 0;
+  min-width: 0;
+}
+.static-canvas { flex: 1; }
+.static-canvas iframe { flex: 1; width: 100%; border: 0; background: white; }
+.source-panel { width: clamp(280px, 36%, 660px); padding: 12px; background: var(--ui-panel); }
+.source-panel textarea {
+  flex: 1;
+  min-height: 100px;
+  resize: none;
+  padding: 10px;
+  font: 14px/1.5 monospace;
+  color: inherit;
+  background: var(--ui-bg);
+}
+.source-panel select, .static-canvas select { max-width: 100%; }
