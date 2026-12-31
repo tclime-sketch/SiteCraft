@@ -961,6 +961,7 @@ export type Block<T extends BlockType = BlockType> = {
   x: number;
   y: number;
   width: number;
+  layoutSpan?: 'full';
   animation?: BlockAnimation;
   appearAfterMs?: number;
   visibility?: { mobile?: boolean; tablet?: boolean };

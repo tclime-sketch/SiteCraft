@@ -67,12 +67,31 @@ app.whenReady().then(async()=>{
     await settle(`Array.from(document.querySelectorAll('dialog[open] button')).find(b=>b.textContent==='Save master and update instances').click()`);
     assert.equal(await run(`window.store.getState().blocks.filter(b=>b.props.text==='Edited master').length`),2);
     await settle(`Array.from(document.querySelectorAll('.topbar button')).find(b=>b.textContent==='Project studio').click()`);
+    assert.equal(await run(`document.querySelectorAll('dialog[open] .theme-preset').length`),40);
+    await settle(`(()=>{const input=document.querySelector('[aria-label="Search themes"]');Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,'value').set.call(input,'Ocean Night');input.dispatchEvent(new Event('input',{bubbles:true}))})()`);
+    assert.equal(await run(`document.querySelectorAll('dialog[open] .theme-preset').length`),1);
+    await settle(`document.querySelector('dialog[open] .theme-preset').click()`);
+    assert.equal(await run(`window.store.getState().meta.design.active`),'dark');
+    assert.equal(await run(`window.store.getState().meta.design.dark.background`),'#082032');
     await settle(`Array.from(document.querySelectorAll('dialog[open] button')).find(b=>b.textContent==='Snapshots').click()`);
     await settle(`Array.from(document.querySelectorAll('dialog[open] button')).find(b=>b.textContent==='Save snapshot').click()`);
     await wait(()=>run(`Array.from(document.querySelectorAll('dialog[open] [role="status"]')).some(el=>el.textContent==='Snapshot saved.')`));
     assert.equal(await run(`document.querySelectorAll('dialog[open] .asset-list li').length`),1);
     await settle(`Array.from(document.querySelectorAll('dialog[open] button')).find(b=>b.textContent==='Done').click()`);
     console.log('PASS: native component master editor updates two instances and snapshot panel saves through IndexedDB');
+    await settle(`window.api={getRecentProjects:async()=>[],confirmNew:async()=>true};document.querySelector('.settings-button').click()`);
+    await settle(`document.querySelectorAll('.settings-nav button')[2].click()`);
+    await settle(`Array.from(document.querySelectorAll('.settings-content button')).find(b=>b.textContent==='New project').click()`);
+    await wait(()=>run(`!!document.querySelector('#template-title')`));
+    assert.equal(await run(`document.querySelectorAll('.starter-preset-list button').length`),24);
+    await settle(`(()=>{const select=document.querySelector('[aria-label="Starter layout"]');select.value='grid3';select.dispatchEvent(new Event('change',{bubbles:true}))})()`);
+    assert.ok(await run(`document.querySelectorAll('.starter-preset-list button').length>=4`));
+    await settle(`Array.from(document.querySelectorAll('dialog[open] button')).find(b=>b.textContent==='Use this starter').click()`);
+    assert.equal(await run(`window.store.getState().page.layout`),'grid3');
+    assert.equal(await run(`window.store.getState().pages.length`),3);
+    assert.equal(await run(`window.store.getState().dirty`),true);
+    assert.equal(await run(`getComputedStyle(document.querySelector('.block-wrapper')).gridColumn`),'1 / -1');
+    console.log('PASS: 40 searchable theme swatches, dark preset switching, 24 starter picker entries and three-column full-row insertion');
 
     host=http.createServer(async(req,res)=>{
       try{

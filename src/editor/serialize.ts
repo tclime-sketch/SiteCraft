@@ -682,7 +682,7 @@ function renderPlacedBlock(block: AnyBlock): string {
   const x = Math.max(0, Math.round(block.x || 0));
   const y = Math.max(0, Math.round(block.y || 0));
   const width = Math.max(120, Math.round(block.width || 400));
-  const style = `left:${x}px;top:${y}px;width:${width}px;${Object.entries(overrideVariables(block)).map(([k,v])=>`${k}:${v}`).join(';')};`;
+  const style = `left:${x}px;top:${y}px;width:${width}px;${block.layoutSpan === 'full' ? 'grid-column:1 / -1;' : ''}${Object.entries(overrideVariables(block)).map(([k,v])=>`${k}:${v}`).join(';')};`;
   const anim = (block as any).animation && (block as any).animation !== 'none' ? ` sb-anim-${escapeAttr(String((block as any).animation))}` : '';
   const motion = (block as any).motion;
   const motionTrigger = block.type === 'button' && (block.props as any).motionTrigger === 'click' ? ' data-motion-trigger="click"' : '';

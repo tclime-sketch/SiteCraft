@@ -63,14 +63,22 @@ published site can submit when deliberately used.
 
 ## 5. Themes and starters
 
-Six complete presets ship in Design tokens: Studio, Editorial, Botanical, Coastal,
-Noir and Terracotta. Each applies colors, typography, spacing, radius and shadow.
+Forty complete presets ship in Design tokens, spanning minimal, nature,
+vibrant, editorial, studio and dark styles. Each applies colors, typography,
+spacing, radius and shadow. The searchable picker shows palette swatches and
+light/dark labels, with collection filters; applying a preset preserves the
+other theme variant. Button foreground colors adapt to each accent palette.
 
-**Settings → Projects → New project** opens eight three-page starters: portfolio,
-agency, café, event, product, blog, community and consultant. All pages are real
-widgets, with auto-navigation, editable sample copy and a form needing your
-destination. A blank-project option remains. New starters are unsaved drafts and
-participate in crash recovery.
+**Settings → Projects → New project** opens 24 three-page starters for creative,
+technology, hospitality, business, commerce, events, editorial, community,
+health and learning sites. Search or filter by type and layout. The starters use
+single-column, two-column, three-column and hero/cards arrangements with distinct
+section compositions: galleries, menus, pricing, schedules, curricula, speaker
+cards, property listings and more. Navigation, heroes and section headings can
+span full grid rows; the same full-width-row option is available in widget
+Properties. All pages are real widgets, with auto-navigation, editable sample
+copy and a form needing your destination. A blank-project option remains. New
+starters are unsaved drafts and participate in crash recovery.
 
 ## 6. Animation timeline
 

@@ -45,7 +45,7 @@ Everything runs locally on your computer. Save editable projects, export a ZIP o
 ## ✨ Highlights
 
 **Super upgrades:** reusable linked components, an opt-in CSS-variable design system,
-sandboxed Custom Code, configurable forms, six theme presets and eight starters,
+sandboxed Custom Code, configurable forms, 40 theme presets and 24 starters,
 animation timelines, IndexedDB snapshots, responsive editing, site SEO, single-file
 HTML and PWA-lite export. See the [feature guide and compatibility decisions](docs/super-upgrades.md).
 

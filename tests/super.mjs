@@ -40,7 +40,7 @@ try {
     assert.ok(output.pages[0].html.includes(starter.title.replace(/&/g,'&amp;')));
   }
   await writeFile(out+'/fixture.json',JSON.stringify({project,site}));
-  console.log('PASS: all eight starters serialize, design variants, SEO files and responsive resolution');
+  console.log(`PASS: all ${STARTERS.length} starters serialize, design variants, SEO files and responsive resolution`);
   await server.listen();
   const env={...process.env};delete env.ELECTRON_RUN_AS_NODE;
   const code=await new Promise(resolve=>{

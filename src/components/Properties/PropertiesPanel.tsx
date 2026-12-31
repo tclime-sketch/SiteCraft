@@ -1391,6 +1391,7 @@ export default function PropertiesPanel() {
             <button type="button" className="btn btn-danger" onClick={() => useEditorStore.getState().removeSelection()}>Delete</button>
           </div>
           <AppearanceFields block={block} />
+          <label><input type="checkbox" checked={block.layoutSpan === 'full'} onChange={event=>useEditorStore.getState().setBlockSpan(block.id,event.target.checked)}/>Full-width row in grid layouts</label>
           <TimelinePanel block={block} />
           <ResponsivePanel block={block} />
           {block.type === 'contactForm' && <FormBuilder block={block} />}

@@ -126,6 +126,7 @@ type EditorState = {
   setBlockDelay: (id: string, milliseconds: number) => void;
   setBlockVisibility: (id: string, visibility: { mobile?: boolean; tablet?: boolean }) => void;
   setBlockTokens: (id: string, tokens: AnyBlock['tokenOverrides']) => void;
+  setBlockSpan: (id: string, full: boolean) => void;
   setBlockTimeline: (id: string, timeline: AnyBlock['timeline']) => void;
   setBlockMotion: (id: string, motion: any) => void;
   clearBlockMotion: (id: string) => void;
@@ -319,6 +320,7 @@ function normalizeBlocks(blocks: any[]): AnyBlock[] {
       visibility: b?.visibility && typeof b.visibility === 'object' ? { mobile: b.visibility.mobile !== false, tablet: b.visibility.tablet !== false } : undefined,
       componentLink: b?.componentLink,
       tokenOverrides: b?.tokenOverrides,
+      layoutSpan: b?.layoutSpan === 'full' ? 'full' : undefined,
       timeline: b?.timeline,
       responsive: b?.responsive,
       appearance: b?.appearance && typeof b.appearance === 'object' ? { ...b.appearance } : undefined,
@@ -615,6 +617,7 @@ export const useEditorStore = create<EditorState>((set, get) => ({
     ...p, blocks: p.blocks.map(b => b.id === id ? { ...b, visibility } : b),
   }))),
   setBlockTokens: (id, tokenOverrides) => set(state => updateActivePage(state, p => ({ ...p, blocks: p.blocks.map(b => b.id === id ? { ...b, tokenOverrides } : b) }))),
+  setBlockSpan: (id, full) => set(state => updateActivePage(state,p=>({...p,blocks:p.blocks.map(b=>b.id===id?{...b,layoutSpan:full?'full':undefined}:b)}))),
   setBlockTimeline: (id, timeline) => set(state => updateActivePage(state, p => ({ ...p, blocks: p.blocks.map(b => b.id === id ? { ...b, timeline } : b) }))),
 
   setBlockAppearance: (id, appearance) =>

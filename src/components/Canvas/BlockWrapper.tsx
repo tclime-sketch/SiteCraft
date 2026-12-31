@@ -262,6 +262,7 @@ export default function BlockWrapper({ block, isSelected }: Props) {
     left: block.x + (isRecDragging ? recordOffset.dx : playOffset.dx),
     top: block.y + (isRecDragging ? recordOffset.dy : playOffset.dy),
     width: block.width,
+    gridColumn: block.layoutSpan === 'full' ? '1 / -1' : undefined,
     ...(autoLayout ? { translate: `${isRecDragging ? recordOffset.dx : playOffset.dx}px ${isRecDragging ? recordOffset.dy : playOffset.dy}px` } : {}),
     transform: dragPreview?.ids.includes(block.id) ? `translate3d(${dragPreview.dx}px, ${dragPreview.dy}px, 0)` : undefined,
     zIndex: isDragging || isRecDragging ? 100000 : layer + 1,
