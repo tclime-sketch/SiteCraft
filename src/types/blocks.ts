@@ -966,6 +966,7 @@ export type Block<T extends BlockType = BlockType> = {
   visibility?: { mobile?: boolean; tablet?: boolean };
   componentLink?: { masterId: string; instanceId: string; slotId: string };
   tokenOverrides?: Partial<import('../editor/designTokens').Tokens>;
+  timeline?: import('../editor/timeline').Timeline;
   appearance?: WidgetAppearance;
   motion?: MotionPath;
   props: BlockPropsMap[T];

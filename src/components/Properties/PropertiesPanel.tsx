@@ -11,6 +11,7 @@ import Icon from '../UI/Icon';
 import { WIDGET_DESIGNS } from '../../editor/widgetFoundation';
 import { AppearanceFields, LayoutFields } from './DesignFields';
 import FormBuilder from '../Studio/FormBuilder';
+import TimelinePanel from '../Studio/TimelinePanel';
 import type {
   AnyBlock,
   ButtonProps,
@@ -1386,6 +1387,7 @@ export default function PropertiesPanel() {
             <button type="button" className="btn btn-danger" onClick={() => useEditorStore.getState().removeSelection()}>Delete</button>
           </div>
           <AppearanceFields block={block} />
+          <TimelinePanel block={block} />
           {block.type === 'contactForm' && <FormBuilder block={block} />}
           {block.type === 'customCode' && <fieldset><legend>Custom code</legend>
             <p>Runs in an isolated iframe in canvas and export. Scripts cannot access the editor or parent page. Network requests and form submissions are blocked; HTTPS images are allowed.</p>

@@ -120,6 +120,7 @@ type EditorState = {
   setBlockDelay: (id: string, milliseconds: number) => void;
   setBlockVisibility: (id: string, visibility: { mobile?: boolean; tablet?: boolean }) => void;
   setBlockTokens: (id: string, tokens: AnyBlock['tokenOverrides']) => void;
+  setBlockTimeline: (id: string, timeline: AnyBlock['timeline']) => void;
   setBlockMotion: (id: string, motion: any) => void;
   clearBlockMotion: (id: string) => void;
   setRecordingMotionBlockId: (id: string | null) => void;
@@ -311,6 +312,7 @@ function normalizeBlocks(blocks: any[]): AnyBlock[] {
       visibility: b?.visibility && typeof b.visibility === 'object' ? { mobile: b.visibility.mobile !== false, tablet: b.visibility.tablet !== false } : undefined,
       componentLink: b?.componentLink,
       tokenOverrides: b?.tokenOverrides,
+      timeline: b?.timeline,
       appearance: b?.appearance && typeof b.appearance === 'object' ? { ...b.appearance } : undefined,
       motion: b?.motion && Array.isArray(b.motion.points) ? { durationMs: Number(b.motion.durationMs) || 1000, points: b.motion.points.map((pt:any)=>({dx:Number(pt.dx)||0, dy:Number(pt.dy)||0, t:Number(pt.t)||0})) } : undefined,
       props,
@@ -587,6 +589,7 @@ export const useEditorStore = create<EditorState>((set, get) => ({
     ...p, blocks: p.blocks.map(b => b.id === id ? { ...b, visibility } : b),
   }))),
   setBlockTokens: (id, tokenOverrides) => set(state => updateActivePage(state, p => ({ ...p, blocks: p.blocks.map(b => b.id === id ? { ...b, tokenOverrides } : b) }))),
+  setBlockTimeline: (id, timeline) => set(state => updateActivePage(state, p => ({ ...p, blocks: p.blocks.map(b => b.id === id ? { ...b, timeline } : b) }))),
 
   setBlockAppearance: (id, appearance) =>
     set(state => updateActivePage(state as EditorState, page => ({

@@ -26,6 +26,7 @@ import { tokenCss, overrideVariables, themedBlock } from './designTokens';
 import type { ProjectMeta } from './projectMeta';
 import { customCodeDocument } from './customCode';
 import { renderBuiltForm, initBuiltForms } from './forms';
+import { normalizedTimeline, initTimelines } from './timeline';
 
 function escapeHtml(value: string): string {
   return value
@@ -695,7 +696,8 @@ function renderPlacedBlock(block: AnyBlock): string {
 function renderWidgetContent(block: AnyBlock): string {
   const appearance = block.appearance;
   const content = renderBlockInner(block);
-  return appearance ? `<div class="widget-skin${appearance.radius !== undefined ? ' has-radius' : ''}${appearance.background ? ' has-background' : ''}${appearance.borderWidth !== undefined ? ' has-border' : ''}" style="${escapeAttr(appearanceCss(appearance))}">${content}</div>` : content;
+  const styled = appearance ? `<div class="widget-skin${appearance.radius !== undefined ? ' has-radius' : ''}${appearance.background ? ' has-background' : ''}${appearance.borderWidth !== undefined ? ' has-border' : ''}" style="${escapeAttr(appearanceCss(appearance))}">${content}</div>` : content;
+  return block.timeline ? `<div data-sc-timeline="${escapeAttr(JSON.stringify(normalizedTimeline(block.timeline)))}">${styled}</div>` : styled;
 }
 
 /** Canvas and exported documents now use the same markup, including skins. */
@@ -1104,6 +1106,7 @@ function buildPageHtml(page: SitePageLike, all: SitePageLike[], cssFile: string,
   <script>(${initWidgetFoundation.toString()})(document);</script>
   <script>(${initPageExtent.toString()})(document.querySelector('.sb-canvas'));</script>
   <script>(${initBuiltForms.toString()})(document);</script>
+  <script>(${initTimelines.toString()})(document);</script>
   ${blocks.some(block => block.type === 'dinosaurGame') ? `<script>(${initHabitationRun.toString()})(document);</script>` : ''}
   ${blocks.some(block => block.type === 'auroraPortal') ? `<script>(${initAuroraPortal.toString()})(document);</script>` : ''}
   ${blocks.some(block => SURPRISE_WIDGETS.includes(block.type)) ? `<script>(${initSurpriseWidgets.toString()})(document);</script>` : ''}
