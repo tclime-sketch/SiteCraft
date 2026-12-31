@@ -305,3 +305,10 @@ body { background: var(--ui-bg); }
   .workspace { padding: var(--ui-space-3); gap: var(--ui-space-3); }
 }
 .recovery-status { display: block; padding: 3px 16px; font-size: 11px; color: var(--ui-text-muted); background: var(--ui-bg); }
+.selection-toolbar { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; padding: 6px; border-bottom: 1px solid var(--ui-border-control); }
+.selection-toolbar .btn { font-size: 11px; padding: 3px 6px; }
+.selection-marquee, .smart-guide { position: absolute !important; pointer-events: none; z-index: 100001; grid-column: auto !important; }
+.selection-marquee { border: 1px solid #6366f1; background: #6366f122; }
+.smart-guide { background: #e11d87; }
+.guide-x { top: 0; bottom: 0; width: 1px; }
+.guide-y { left: 0; right: 0; height: 1px; }

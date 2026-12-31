@@ -34,5 +34,17 @@ try {
   assert.equal(s().pages.length, 1);
   s().duplicateBlock(id);
   assert.equal(s().canRedo, false, 'branch clears redo');
+  s().setSelection(s().blocks.map(b => b.id));
+  const positions = s().blocks.map(b => b.x);
+  s().moveSelection(10, 10);
+  assert.deepEqual(s().blocks.map(b => b.x), positions.map(x => x + 10));
+  s().removeSelection();
+  assert.equal(s().blocks.length, 0);
+  s().undo();
+  assert.equal(s().blocks.length, 2, 'group delete is one command');
+  s().duplicateSelection();
+  assert.equal(s().blocks.length, 4);
+  s().undo();
+  assert.equal(s().blocks.length, 2, 'group duplicate is one command');
   console.log('PASS: grouped property/resize history, page context, project isolation, redo branch');
 } finally { await server.close(); }

@@ -87,6 +87,7 @@ import DesignedWidgetBlock from './blocks/DesignedWidgetBlock';
 import { hasWidgetDesign, foundationVariables } from '../../editor/widgetFoundation';
 import { RICH_WIDGETS } from '../../editor/richWidgets';
 import { appearanceStyle } from '../../editor/widgetDesign';
+import { canvasBoxes, canvasScale, snap } from '../../editor/canvasGeometry';
 
 type Props = {
   block: AnyBlock;
@@ -193,6 +194,8 @@ export default function BlockWrapper({ block, isSelected }: Props) {
   const [recordedPoints, setRecordedPoints] = useState<MotionPoint[]>([]);
   const wrapperRef = useRef<HTMLDivElement | null>(null);
   const [blockHeight, setBlockHeight] = useState(0);
+  const dragPreview = useEditorStore(s => s.dragPreview);
+  const layer = useEditorStore(s => s.blocks.findIndex(b => b.id === block.id));
 
   const { attributes, listeners, setNodeRef, transform, isDragging } = useDraggable({
     id: block.id,
@@ -257,8 +260,8 @@ export default function BlockWrapper({ block, isSelected }: Props) {
     top: block.y + (isRecDragging ? recordOffset.dy : playOffset.dy),
     width: block.width,
     ...(autoLayout ? { translate: `${isRecDragging ? recordOffset.dx : playOffset.dx}px ${isRecDragging ? recordOffset.dy : playOffset.dy}px` } : {}),
-    transform: transform ? `translate3d(${transform.x}px, ${transform.y}px, 0)` : undefined,
-    zIndex: isDragging || isRecDragging ? 40 : isSelected ? 20 : 1,
+    transform: dragPreview?.ids.includes(block.id) ? `translate3d(${dragPreview.dx}px, ${dragPreview.dy}px, 0)` : undefined,
+    zIndex: isDragging || isRecDragging ? 100000 : layer + 1,
     opacity: isDragging ? 0.85 : 1,
   };
 
@@ -268,18 +271,28 @@ export default function BlockWrapper({ block, isSelected }: Props) {
     const target = e.currentTarget;
     target.setPointerCapture(e.pointerId);
     startWidthRef.current = { startX: e.clientX, width: block.width };
+    useEditorStore.getState().beginHistoryGroup();
   };
 
   const onResizePointerMove = (e: ReactPointerEvent<HTMLDivElement>) => {
     if (!startWidthRef.current) return;
-    const dx = e.clientX - startWidthRef.current.startX;
-    resizeBlock(block.id, startWidthRef.current.width + dx);
+    const dx = (e.clientX - startWidthRef.current.startX) / canvasScale();
+    let width = Math.max(120, startWidthRef.current.width + dx);
+    const canvas = wrapperRef.current!.parentElement!;
+    if (!autoLayout) {
+      const result = snap({ x: block.x, y: block.y, width, height: blockHeight }, canvasBoxes().filter(b => b.id !== block.id), canvas.clientWidth, canvas.clientHeight, true);
+      width = Math.max(120, width + result.dx);
+      useEditorStore.setState({ guides: result.guides });
+    }
+    resizeBlock(block.id, width);
   };
 
   const onResizePointerUp = (e: ReactPointerEvent<HTMLDivElement>) => {
     if (!startWidthRef.current) return;
     startWidthRef.current = null;
-    e.currentTarget.releasePointerCapture(e.pointerId);
+    if (e.currentTarget.hasPointerCapture(e.pointerId)) e.currentTarget.releasePointerCapture(e.pointerId);
+    useEditorStore.getState().endHistoryGroup();
+    useEditorStore.setState({ guides: [] });
   };
 
   // Pointer coordinates are screen pixels; the recorded path uses canvas pixels.
@@ -389,7 +402,8 @@ export default function BlockWrapper({ block, isSelected }: Props) {
       className={`block-wrapper freeform ${isSelected ? 'is-selected' : ''} ${isDragging ? 'is-dragging' : ''} ${anim && !isDragging && !isRecordingThis ? `sb-anim-${anim}` : ''} ${isRecordingThis ? 'is-recording-motion' : ''}`}
       onMouseDown={(e) => {
         e.stopPropagation();
-        selectBlock(block.id);
+        if (e.shiftKey) useEditorStore.getState().toggleSelection(block.id);
+        else if (!useEditorStore.getState().selectedIds.includes(block.id)) selectBlock(block.id);
       }}
       onPointerDown={isRecordingThis ? onRecordPointerDown : undefined}
       onPointerMove={isRecordingThis ? onRecordPointerMove : undefined}
@@ -424,7 +438,8 @@ export default function BlockWrapper({ block, isSelected }: Props) {
           onMouseDown={(e) => e.stopPropagation()}
           onClick={(e) => {
             e.stopPropagation();
-            removeBlock(block.id);
+            if (isSelected) useEditorStore.getState().removeSelection();
+            else removeBlock(block.id);
           }}
          >
            <Icon name="trash" />
@@ -438,7 +453,15 @@ export default function BlockWrapper({ block, isSelected }: Props) {
         onMouseDown={(e) => e.stopPropagation()}
         onPointerDown={onResizePointerDown}
         onPointerMove={onResizePointerMove}
-        onPointerUp={onResizePointerUp}
+         onPointerUp={onResizePointerUp}
+         onPointerCancel={onResizePointerUp}
+         onLostPointerCapture={() => {
+           if (startWidthRef.current) {
+             startWidthRef.current = null;
+             useEditorStore.getState().endHistoryGroup();
+             useEditorStore.setState({ guides: [] });
+           }
+         }}
       />
     </div>
     </>

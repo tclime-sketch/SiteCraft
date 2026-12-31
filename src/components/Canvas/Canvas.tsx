@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, type CSSProperties } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
 import { useDroppable } from '@dnd-kit/core';
 import { useEditorStore } from '../../store/editorStore';
 import BlockWrapper from './BlockWrapper';
@@ -7,10 +7,15 @@ import { pageLayout, clampDesign, LAYOUTS, layoutColumns, pageMinimumHeight } fr
 import { siteCss } from '../../editor/serialize';
 import { initPageExtent } from '../../editor/pageExtent';
 import Icon from '../UI/Icon';
+import SelectionToolbar from './SelectionToolbar';
 
 export default function Canvas() {
   const blocks = useEditorStore((s) => s.blocks);
   const selectedId = useEditorStore((s) => s.selectedId);
+  const selectedIds = useEditorStore(s => s.selectedIds);
+  const guides = useEditorStore(s => s.guides);
+  const [marquee, setMarquee] = useState<{ x: number; y: number; endX: number; endY: number } | null>(null);
+  const marqueeStart = useRef<{ x: number; y: number; ids: string[] } | null>(null);
   const selectBlock = useEditorStore((s) => s.selectBlock);
   const page = useEditorStore((s) => s.page);
   const updatePage = useEditorStore(s => s.updatePage);
@@ -72,6 +77,7 @@ export default function Canvas() {
           {LAYOUTS.map(item => <option key={item.id} value={item.id}>{item.label}</option>)}
         </select>
       </div>
+      <SelectionToolbar />
       <div className="canvas-scroll">
         <div className="canvas-page-viewport sb-page">
         <div
@@ -80,9 +86,29 @@ export default function Canvas() {
           data-layout={layout}
           ref={setSurface}
           style={bgStyle}
-          onMouseDown={() => {
-            selectBlock(null);
+          onPointerDown={event => {
+            if (event.button !== 0 || (event.target as HTMLElement).closest('.block-wrapper,.canvas-music-badge')) return;
+            const rect = event.currentTarget.getBoundingClientRect(), scale = rect.width / event.currentTarget.offsetWidth;
+            const x = (event.clientX - rect.left) / scale, y = (event.clientY - rect.top) / scale;
+            const ids = event.shiftKey ? [...selectedIds] : [];
+            marqueeStart.current = { x, y, ids };
+            event.currentTarget.setPointerCapture(event.pointerId);
+            setMarquee({ x, y, endX: x, endY: y });
+            useEditorStore.getState().setSelection(ids);
           }}
+          onPointerMove={event => {
+            const start = marqueeStart.current;
+            if (!start) return;
+            const rect = event.currentTarget.getBoundingClientRect(), scale = rect.width / event.currentTarget.offsetWidth;
+            const endX = (event.clientX - rect.left) / scale, endY = (event.clientY - rect.top) / scale;
+            setMarquee({ ...start, endX, endY });
+            const found = Array.from(event.currentTarget.querySelectorAll<HTMLElement>(':scope > .block-wrapper')).filter(el =>
+              el.offsetLeft < Math.max(start.x, endX) && el.offsetLeft + el.offsetWidth > Math.min(start.x, endX) &&
+              el.offsetTop < Math.max(start.y, endY) && el.offsetTop + el.offsetHeight > Math.min(start.y, endY)).map(el => el.dataset.blockId!);
+            useEditorStore.getState().setSelection([...start.ids, ...found]);
+          }}
+          onPointerUp={event => { marqueeStart.current = null; setMarquee(null); if (event.currentTarget.hasPointerCapture(event.pointerId)) event.currentTarget.releasePointerCapture(event.pointerId); }}
+          onPointerCancel={() => { marqueeStart.current = null; setMarquee(null); }}
         >
           {page.backgroundMusicSrc && (
             <div className="canvas-music-badge" onMouseDown={(e) => e.stopPropagation()}>
@@ -101,9 +127,11 @@ export default function Canvas() {
             <BlockWrapper
               key={block.id}
               block={block}
-              isSelected={selectedId === block.id}
+              isSelected={selectedIds.includes(block.id)}
             />
           ))}
+          {marquee && <div className="selection-marquee" style={{ left: Math.min(marquee.x, marquee.endX), top: Math.min(marquee.y, marquee.endY), width: Math.abs(marquee.endX - marquee.x), height: Math.abs(marquee.endY - marquee.y) }} />}
+          {guides.map((guide, index) => <div key={index} className={`smart-guide guide-${guide.axis}`} style={guide.axis === 'x' ? { left: guide.value } : { top: guide.value }} />)}
         </div>
         </div>
       </div>

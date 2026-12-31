@@ -16,6 +16,7 @@ import PreviewModal from './components/Preview/PreviewModal';
 import LivePreview from './components/Preview/LivePreview';
 import PageTabs from './components/Pages/PageTabs';
 import Recovery from './components/Recovery/Recovery';
+import { canvasScale, dragPlacement } from './editor/canvasGeometry';
 import StaticWorkspace from './components/StaticSite/StaticWorkspace';
 import WidgetSource from './components/StaticSite/WidgetSource';
 import type { StaticSite } from './types/global';
@@ -70,7 +71,6 @@ export default function App() {
       const target = e.target as HTMLElement | null;
       const tag = (target?.tagName || '').toLowerCase();
       const typing = tag === 'input' || tag === 'textarea' || tag === 'select' || target?.isContentEditable;
-      if (typing) return;
 
       const state = useEditorStore.getState();
       const selectedId = state.selectedId;
@@ -86,6 +86,7 @@ export default function App() {
         state.redo();
         return;
       }
+      if (typing) return;
       if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'x' && selectedId) {
         e.preventDefault();
         state.cutBlock(selectedId);
@@ -99,7 +100,7 @@ export default function App() {
 
       if ((e.key === 'Delete' || e.key === 'Backspace') && selectedId) {
         e.preventDefault();
-        state.removeBlock(selectedId);
+        state.removeSelection();
         return;
       }
       if (e.key === 'Escape') {
@@ -108,7 +109,7 @@ export default function App() {
       }
       if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'd' && selectedId) {
         e.preventDefault();
-        state.duplicateBlock(selectedId);
+        state.duplicateSelection();
         return;
       }
       if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 's') {
@@ -126,12 +127,11 @@ export default function App() {
         if (!selectedId) return;
         e.preventDefault();
         if (state.page.layout && state.page.layout !== 'free') {
-          if (dx + dy > 0) state.bringBlockForward(selectedId);
-          else state.sendBlockBackward(selectedId);
+          state.layerSelection(dx + dy > 0 ? 'forward' : 'backward');
           return;
         }
         const step = e.shiftKey ? 10 : 1;
-        state.moveBlockBy(selectedId, dx * step, dy * step);
+        state.moveSelection(dx * step, dy * step);
       };
       if (e.key === 'ArrowLeft') return nudge(-1, 0);
       if (e.key === 'ArrowRight') return nudge(1, 0);
@@ -150,6 +150,11 @@ export default function App() {
 
   const handleDragStart = (event: DragStartEvent) => {
     const data = event.active.data.current;
+    if (data?.from === 'canvas-block') {
+      const state = useEditorStore.getState();
+      if (!state.selectedIds.includes(String(event.active.id))) state.selectBlock(String(event.active.id));
+      state.beginHistoryGroup();
+    }
     if (data?.from === 'palette') {
       setActivePaletteType(data.type as BlockType);
     } else {
@@ -167,8 +172,11 @@ export default function App() {
     // Move an existing block on the canvas
     if (activeData.from === 'canvas-block') {
       if (delta.x !== 0 || delta.y !== 0) {
-        moveBlockBy(String(active.id), delta.x, delta.y);
+        const placement = dragPlacement(String(active.id), delta);
+        useEditorStore.getState().moveSelection(placement.dx, placement.dy);
       }
+      useEditorStore.getState().endHistoryGroup();
+      useEditorStore.setState({ dragPreview: null, guides: [] });
       return;
     }
 
@@ -181,8 +189,8 @@ export default function App() {
 
       if (canvas && translated) {
         const rect = canvas.getBoundingClientRect();
-        const x = translated.left - rect.left + canvas.scrollLeft;
-        const y = translated.top - rect.top + canvas.scrollTop;
+        const x = (translated.left - rect.left) / canvasScale();
+        const y = (translated.top - rect.top) / canvasScale();
         addBlock(type, Math.max(0, x), Math.max(0, y));
       } else {
         addBlock(type, 40, 40);
@@ -197,7 +205,13 @@ export default function App() {
   if (staticSite) return <div className="app"><Recovery /><StaticWorkspace site={staticSite} onClose={() => setStaticSite(null)} /></div>;
 
   return (
-    <DndContext sensors={sensors} onDragStart={handleDragStart} onDragEnd={handleDragEnd}>
+    <DndContext sensors={sensors} onDragStart={handleDragStart} onDragEnd={handleDragEnd}
+      onDragMove={event => {
+        if (event.active.data.current?.from !== 'canvas-block') return;
+        const placement = dragPlacement(String(event.active.id), event.delta);
+        useEditorStore.setState({ dragPreview: placement, guides: placement.guides });
+      }}
+      onDragCancel={() => { useEditorStore.getState().endHistoryGroup(); useEditorStore.setState({ dragPreview: null, guides: [] }); }}>
       <div className="app">
         <Recovery />
         <TopBar

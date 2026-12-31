@@ -1364,10 +1364,10 @@ export default function PropertiesPanel() {
       ) : (
         <div className="properties-body">
           <div className="prop-actions-row">
-            <button type="button" className="btn btn-secondary" onClick={() => duplicateBlock(block.id)}>Duplicate</button>
-            <button type="button" className="btn btn-secondary" onClick={() => bringBlockForward(block.id)}>Bring forward</button>
-            <button type="button" className="btn btn-secondary" onClick={() => sendBlockBackward(block.id)}>Send back</button>
-            <button type="button" className="btn btn-danger" onClick={() => removeBlock(block.id)}>Delete</button>
+            <button type="button" className="btn btn-secondary" onClick={() => useEditorStore.getState().duplicateSelection()}>Duplicate</button>
+            <button type="button" className="btn btn-secondary" onClick={() => useEditorStore.getState().layerSelection('forward')}>Bring forward</button>
+            <button type="button" className="btn btn-secondary" onClick={() => useEditorStore.getState().layerSelection('backward')}>Send back</button>
+            <button type="button" className="btn btn-danger" onClick={() => useEditorStore.getState().removeSelection()}>Delete</button>
           </div>
           <AppearanceFields block={block} />
           {widget && <GenericWidgetFields block={block} widget={widget} />}
