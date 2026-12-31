@@ -15,6 +15,7 @@ import PropertiesPanel from './components/Properties/PropertiesPanel';
 import PreviewModal from './components/Preview/PreviewModal';
 import LivePreview from './components/Preview/LivePreview';
 import PageTabs from './components/Pages/PageTabs';
+import Recovery from './components/Recovery/Recovery';
 import StaticWorkspace from './components/StaticSite/StaticWorkspace';
 import WidgetSource from './components/StaticSite/WidgetSource';
 import type { StaticSite } from './types/global';
@@ -193,11 +194,12 @@ export default function App() {
     ? WIDGETS.find((w) => w.type === activePaletteType)
     : null;
 
-  if (staticSite) return <div className="app"><StaticWorkspace site={staticSite} onClose={() => setStaticSite(null)} /></div>;
+  if (staticSite) return <div className="app"><Recovery /><StaticWorkspace site={staticSite} onClose={() => setStaticSite(null)} /></div>;
 
   return (
     <DndContext sensors={sensors} onDragStart={handleDragStart} onDragEnd={handleDragEnd}>
       <div className="app">
+        <Recovery />
         <TopBar
           onOpenStatic={setStaticSite}
           viewCode={viewCode}

@@ -304,3 +304,4 @@ body { background: var(--ui-bg); }
 @media (max-width: 1120px) {
   .workspace { padding: var(--ui-space-3); gap: var(--ui-space-3); }
 }
+.recovery-status { display: block; padding: 3px 16px; font-size: 11px; color: var(--ui-text-muted); background: var(--ui-bg); }

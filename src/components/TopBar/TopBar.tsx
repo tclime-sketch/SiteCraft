@@ -76,6 +76,7 @@ export default function TopBar({ onOpenStatic, viewCode, onViewCode, onPreview, 
     const result = await window.api.saveProject({ project, assets });
     if (result.canceled) { setStatus(null); return; }
     if (!result.ok) { setStatus(`Save failed: ${result.error || 'Unknown error'}`); return; }
+    useEditorStore.getState().markSaved(pages, result.path);
     setStatus('Project saved.');
   };
 

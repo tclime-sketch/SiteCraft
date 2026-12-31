@@ -83,6 +83,10 @@ export function createDefaultPages(): SitePage[] {
 }
 
 type EditorState = {
+  projectId: string;
+  savedContent: string;
+  dirty: boolean;
+  markSaved: (pages: SitePage[], path?: string) => void;
   pages: SitePage[];
   activePageId: string;
   selectedId: string | null;
@@ -338,7 +342,7 @@ function loadProjectData(raw: any): { pages: SitePage[]; activePageId: string } 
 
 const initialPages = createDefaultPages();
 type Snapshot = { pages: SitePage[]; activePageId: string; selectedId: string | null };
-type History = { past: Snapshot[]; future: Snapshot[]; current?: Snapshot };
+type History = { past: Snapshot[]; future: Snapshot[]; current?: Snapshot; savedContent?: string };
 const histories = new Map<string, History>();
 let projectIdentity = nanoid();
 let history: History = { past: [], future: [] };
@@ -381,6 +385,17 @@ function editKey(before: SitePage[], after: SitePage[]): string {
 }
 
 export const useEditorStore = create<EditorState>((set, get) => ({
+  projectId: projectIdentity,
+  savedContent: JSON.stringify(initialPages),
+  dirty: false,
+  markSaved: (pages, path) => {
+    const savedContent = JSON.stringify(pages);
+    if (path && path !== projectIdentity) {
+      histories.set(projectIdentity, { ...history, current: snapshot(get()), savedContent });
+      projectIdentity = path;
+    }
+    set({ projectId: projectIdentity, savedContent, dirty: JSON.stringify(get().pages) !== savedContent });
+  },
   pages: initialPages,
   activePageId: initialPages[0].id,
   selectedId: null,
@@ -595,24 +610,25 @@ export const useEditorStore = create<EditorState>((set, get) => ({
     })),
 
   loadProject: (data, identity) => {
-    histories.set(projectIdentity, { ...history, current: snapshot(get()) });
+    histories.set(projectIdentity, { ...history, current: snapshot(get()), savedContent: get().savedContent });
     projectIdentity = identity || `data:${JSON.stringify(data)}`;
     history = histories.get(projectIdentity) || { past: [], future: [] };
     const loaded = history.current || { ...loadProjectData(data), selectedId: null };
+    const savedContent = history.savedContent ?? JSON.stringify(loaded.pages);
     historyApplying = true;
     groupDepth = 0; lastEditKey = '';
-    set({ ...loaded, recordingMotionBlockId: null, canUndo: history.past.length > 0, canRedo: history.future.length > 0, ...syncActive(loaded) });
+    set({ ...loaded, projectId: projectIdentity, savedContent, dirty: JSON.stringify(loaded.pages) !== savedContent, recordingMotionBlockId: null, canUndo: history.past.length > 0, canRedo: history.future.length > 0, ...syncActive(loaded) });
     historyApplying = false;
   },
 
   clear: () => {
-      histories.set(projectIdentity, { ...history, current: snapshot(get()) });
+      histories.set(projectIdentity, { ...history, current: snapshot(get()), savedContent: get().savedContent });
       projectIdentity = nanoid();
       history = { past: [], future: [] };
       groupDepth = 0; lastEditKey = '';
       const pages = createDefaultPages();
       historyApplying = true;
-      set({ pages, activePageId: pages[0].id, selectedId: null, recordingMotionBlockId: null, canUndo: false, canRedo: false, blocks: pages[0].blocks, page: pages[0].page });
+      set({ pages, projectId: projectIdentity, savedContent: JSON.stringify(pages), dirty: false, activePageId: pages[0].id, selectedId: null, recordingMotionBlockId: null, canUndo: false, canRedo: false, blocks: pages[0].blocks, page: pages[0].page });
       historyApplying = false;
   },
   undo: () => {
@@ -636,6 +652,10 @@ export const useEditorStore = create<EditorState>((set, get) => ({
 }));
 
 useEditorStore.subscribe((state, previous) => {
+  if (state.pages !== previous.pages) {
+    const dirty = JSON.stringify(state.pages) !== state.savedContent;
+    if (state.dirty !== dirty) useEditorStore.setState({ dirty });
+  }
   if (historyApplying || state.pages === previous.pages) return;
   if (JSON.stringify(state.pages) === JSON.stringify(previous.pages)) return;
   const key = editKey(previous.pages, state.pages);
