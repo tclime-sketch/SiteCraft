@@ -113,7 +113,7 @@ export default function TopBar({ onOpenStatic, viewCode, onViewCode, onPreview, 
     const { css, pages: htmlPages } = serializeSite(pages);
     const assets = collectAssetFileNames(pages);
     setStatus('Exporting...');
-    const result = await window.api.exportSite({ format, css, assets, pages: htmlPages });
+    const result = await window.api.exportSite({ format, css, assets, pages: htmlPages, project: { version: 2, pages, activePageId } });
     if (result.canceled) { setStatus(null); return; }
     if (!result.ok) { setStatus(`Export failed: ${result.error || 'Unknown error'}`); return; }
     setStatus(format === 'zip' ? 'ZIP exported successfully.' : 'Folder exported successfully.');
@@ -131,6 +131,7 @@ export default function TopBar({ onOpenStatic, viewCode, onViewCode, onPreview, 
       </div>
       <div className="topbar-right">
         <HistoryButtons />
+        <button className="btn btn-ghost" onClick={handleOpenProject} title="Open a saved project, exported ZIP or project.json manifest">Import project</button>
         <button className="btn btn-ghost" type="button" onClick={async () => {
           if (!window.api?.openStaticSite) { setStatus('Open static site in the desktop app.'); return; }
           try {

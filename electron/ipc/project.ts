@@ -2,6 +2,7 @@ import { app, dialog } from 'electron';
 import * as fs from 'fs';
 import * as path from 'path';
 import JSZip from 'jszip';
+import { validateProject, remapAsset } from '../projectManifest';
 
 type SavePayload = {
   project: any;
@@ -64,10 +65,31 @@ function ensureDir(dir: string) {
 }
 
 async function readProjectFile(filePath: string, assetsDir: string): Promise<any> {
+  if (fs.statSync(filePath).size > 512 * 1024 * 1024) throw new Error('Project exceeds the 512 MB import limit.');
+  const incomingNames = new Set<string>();
+  function importAsset(project: any, name: string, data: Buffer) {
+    const safe = path.basename(name);
+    if (!safe || safe === '.' || safe === '..') throw new Error('Invalid asset filename.');
+    let dest = safe, i = 1;
+    while ((dest !== safe && incomingNames.has(dest)) || (fs.existsSync(path.join(assetsDir, dest)) && !fs.readFileSync(path.join(assetsDir, dest)).equals(data))) dest = `${path.parse(safe).name}-${i++}${path.extname(safe)}`;
+    fs.writeFileSync(path.join(assetsDir, dest), data);
+    return remapAsset(project, safe, dest);
+  }
   const ext = path.extname(filePath).toLowerCase();
   if (ext === '.json') {
     const raw = fs.readFileSync(filePath, 'utf-8');
-    return JSON.parse(raw);
+    let project = validateProject(JSON.parse(raw));
+    const siblingAssets = path.join(path.dirname(filePath), 'assets');
+    ensureDir(assetsDir);
+    if (fs.existsSync(siblingAssets)) {
+      const names = fs.readdirSync(siblingAssets);
+      names.forEach(name => incomingNames.add(name));
+      for (const name of names) {
+        const source = path.join(siblingAssets, name);
+        if (fs.lstatSync(source).isFile()) project = importAsset(project, name, fs.readFileSync(source));
+      }
+    }
+    return project;
   }
 
   const data = fs.readFileSync(filePath);
@@ -75,15 +97,16 @@ async function readProjectFile(filePath: string, assetsDir: string): Promise<any
   const projectFile = zip.file('project.json');
   if (!projectFile) throw new Error('This file is not a valid SiteCraft project (missing project.json).');
 
-  const project = JSON.parse(await projectFile.async('string'));
+  let project = validateProject(JSON.parse(await projectFile.async('string')));
   ensureDir(assetsDir);
 
   const assetFiles = Object.keys(zip.files).filter((name) => name.startsWith('assets/') && !zip.files[name].dir);
+  assetFiles.forEach(name => incomingNames.add(path.basename(name)));
   for (const name of assetFiles) {
     const safe = path.basename(name);
     if (!safe) continue;
     const buf = await zip.files[name].async('nodebuffer');
-    fs.writeFileSync(path.join(assetsDir, safe), buf);
+    project = importAsset(project, safe, buf);
   }
 
   return project;
@@ -91,6 +114,7 @@ async function readProjectFile(filePath: string, assetsDir: string): Promise<any
 
 export async function saveProject(payload: SavePayload, assetsDir: string): Promise<ProjectResult> {
   try {
+    validateProject(payload.project);
     const result = await dialog.showSaveDialog({
       title: 'Save project',
       defaultPath: 'my-site.sitecraft.zip',

@@ -2,6 +2,7 @@ import { dialog } from 'electron';
 import * as fs from 'fs';
 import * as path from 'path';
 import JSZip from 'jszip';
+import { validateProject } from '../projectManifest';
 
 export type ExportPayload = {
   format: 'zip' | 'folder';
@@ -9,6 +10,7 @@ export type ExportPayload = {
   css: string;
   assets: { fileName: string }[];
   pages?: { fileName: string; html: string }[];
+  project?: any;
 };
 
 export type ExportResult = {
@@ -54,6 +56,7 @@ async function exportAsFolder(payload: ExportPayload, assetsDir: string): Promis
     fs.writeFileSync(path.join(outDir, safeName), page.html, 'utf-8');
   }
   fs.writeFileSync(path.join(outDir, 'styles.css'), payload.css, 'utf-8');
+  if (payload.project) fs.writeFileSync(path.join(outDir, 'project.json'), JSON.stringify(validateProject(payload.project), null, 2));
 
   for (const asset of payload.assets) {
     safeCopyAsset(assetsDir, asset.fileName, assetsOut);
@@ -78,6 +81,7 @@ async function exportAsZip(payload: ExportPayload, assetsDir: string): Promise<E
     zip.file(safeName, page.html);
   }
   zip.file('styles.css', payload.css);
+  if (payload.project) zip.file('project.json', JSON.stringify(validateProject(payload.project), null, 2));
   const assetsFolder = zip.folder('assets');
   if (!assetsFolder) throw new Error('Failed to create assets folder in zip');
 

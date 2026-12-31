@@ -13,6 +13,7 @@ export type ExportPayload = {
   css: string;
   assets: { fileName: string }[];
   pages?: { fileName: string; html: string }[];
+  project?: any;
 };
 
 export type ExportResult = {
