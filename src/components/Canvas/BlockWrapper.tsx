@@ -88,6 +88,7 @@ import { hasWidgetDesign, foundationVariables } from '../../editor/widgetFoundat
 import { RICH_WIDGETS } from '../../editor/richWidgets';
 import { appearanceStyle } from '../../editor/widgetDesign';
 import { canvasBoxes, canvasScale, snap } from '../../editor/canvasGeometry';
+import { brokenPageLinks } from '../../editor/pageLinks';
 
 type Props = {
   block: AnyBlock;
@@ -196,6 +197,8 @@ export default function BlockWrapper({ block, isSelected }: Props) {
   const [blockHeight, setBlockHeight] = useState(0);
   const dragPreview = useEditorStore(s => s.dragPreview);
   const layer = useEditorStore(s => s.blocks.findIndex(b => b.id === block.id));
+  const pages = useEditorStore(s => s.pages);
+  const broken = brokenPageLinks(block.props, pages);
 
   const { attributes, listeners, setNodeRef, transform, isDragging } = useDraggable({
     id: block.id,
@@ -444,7 +447,8 @@ export default function BlockWrapper({ block, isSelected }: Props) {
          >
            <Icon name="trash" />
          </button>
-         <span className="block-type-label">{block.type}</span>
+          <span className="block-type-label">{block.type}</span>
+          {broken.length > 0 && <span className="broken-link-badge" title="A linked page has been removed. Choose a replacement in Properties.">⚠ Broken link</span>}
       </div>
       <SiteWidgetBlock block={block} />
       <div

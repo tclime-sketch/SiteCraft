@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { useEditorStore } from '../../store/editorStore';
 import Icon from '../UI/Icon';
+import { brokenPageLinks } from '../../editor/pageLinks';
 
 export default function PageTabs() {
   const pages = useEditorStore((s) => s.pages);
@@ -86,7 +87,9 @@ export default function PageTabs() {
           <Icon name="plus" /> New page
         </button>
       </div>
-      <div className="page-tabs-hint">Double-click to rename · First page exports as index.html</div>
+      <div className="page-tabs-hint">Double-click to rename · First page exports as index.html · Use the home button to set homepage.
+        {brokenPageLinks(pages, pages).length > 0 && <strong role="alert"> ⚠ Broken internal links — inspect widget warnings.</strong>}
+      </div>
     </div>
   );
 }

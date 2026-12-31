@@ -317,3 +317,4 @@ body { background: var(--ui-bg); }
 .asset-list li { display: flex; align-items: center; gap: 8px; padding: 8px; border-bottom: 1px solid var(--ui-border-control); }
 .asset-list li span { flex: 1; overflow-wrap: anywhere; }
 .topbar-right { flex-wrap: wrap; }
+.broken-link-badge { color: #b45309; font-size: 11px; background: #fffbeb; padding: 2px 6px; border-radius: 4px; }

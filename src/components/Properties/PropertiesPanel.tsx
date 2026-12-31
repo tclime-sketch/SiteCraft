@@ -38,6 +38,7 @@ function PageLinkField({ label, value, onChange }: { label: string; value: strin
   const pages = useEditorStore((s) => s.pages);
   const isPage = typeof value === 'string' && value.startsWith('page:');
   const pageId = isPage ? value.slice(5) : '';
+  const broken = isPage && pageId && !pages.some(page => page.id === pageId);
   return (
     <div className="prop-field">
       <span className="prop-label">{label}</span>
@@ -58,11 +59,13 @@ function PageLinkField({ label, value, onChange }: { label: string; value: strin
       </select>
       {isPage ? (
         <select aria-label={label} className="prop-input" value={pageId || pages[0]?.id || ''} onChange={(e) => onChange(`page:${e.target.value}`)}>
+          {broken && <option value={pageId}>⚠ Missing page — choose a replacement</option>}
           {pages.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}
         </select>
       ) : (
         <input aria-label={label} className="prop-input" value={value || ''} onChange={(e) => onChange(e.target.value)} placeholder="https://..." />
       )}
+      {broken && <span role="alert">Broken internal link: the destination page was removed.</span>}
     </div>
   );
 }
@@ -944,6 +947,8 @@ function CodeBlockFields({block}:{block:AnyBlock}){const p:any=block.props; cons
 </>);}
 
 function NavLinksFields({block}:{block:AnyBlock}){const p:any=block.props; const u=useEditorStore(s=>s.updateBlock); const items=Array.isArray(p.items)?p.items:[]; const setItem=(idx:number,patch:any)=>u(block.id,{items:items.map((it:any,i:number)=>i===idx?{...it,...patch}:it)}); return (<>
+  <label><input type="checkbox" checked={!!p.autoPages} onChange={event => u(block.id, { autoPages: event.target.checked })} /> Automatically list current pages</label>
+  {p.autoPages && <p>Navigation follows page names, order and homepage. Turn off to use the manual links below.</p>}
   <PositionFields block={block}/>
   <AlignField value={p.align} onChange={v=>u(block.id,{align:v})} />
   <Field label="Background"><div className="color-row"><input className="prop-color" type="color" value={p.bgColor} onChange={e=>u(block.id,{bgColor:e.target.value})} /><input className="prop-input" value={p.bgColor} onChange={e=>u(block.id,{bgColor:e.target.value})} /></div></Field>

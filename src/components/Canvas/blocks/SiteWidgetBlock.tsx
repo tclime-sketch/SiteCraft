@@ -9,11 +9,14 @@ import { initAuroraPortal } from '../../../editor/auroraPortal';
 import { initSurpriseWidgets } from '../../../editor/surpriseWidgets';
 import { initWidgetFoundation } from '../../../editor/widgetFoundationRuntime';
 import { initEditorWidget } from '../../../editor/editorWidgetRuntime';
+import { navigationBlock } from '../../../editor/pageLinks';
+import { useEditorStore } from '../../../store/editorStore';
 
 /** One content root, identical to .sb-placed in Preview/export. No extra boxes. */
 export default function SiteWidgetBlock({block}: {block: AnyBlock}) {
   const ref = useRef<HTMLDivElement>(null);
-  const html = useMemo(() => editorWidgetHtml(block), [block.type, block.props, block.appearance]);
+  const pages = useEditorStore(s => s.pages);
+  const html = useMemo(() => editorWidgetHtml(navigationBlock(block, pages)), [block.type, block.props, block.appearance, pages]);
   useEffect(() => {
     if (!ref.current) return;
     const root = ref.current;

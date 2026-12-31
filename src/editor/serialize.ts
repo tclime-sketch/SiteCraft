@@ -21,6 +21,7 @@ import { hasWidgetDesign, foundationCss } from './widgetFoundation';
 import { renderDesignedWidget } from './designedWidgets';
 import { initWidgetFoundation } from './widgetFoundationRuntime';
 import { initPageExtent } from './pageExtent';
+import { navigationBlock } from './pageLinks';
 
 function escapeHtml(value: string): string {
   return value
@@ -751,7 +752,7 @@ function buildPageHtml(page: SitePageLike, all: SitePageLike[], cssFile: string)
   const blocks = page.blocks || [];
   const pageSettings = page.page || {};
   const layout = pageLayout(pageSettings.layout);
-  const body = blocks.map(renderPlacedBlock).join('\n      ');
+  const body = blocks.map(block => renderPlacedBlock(navigationBlock(block, all))).join('\n      ');
   const minHeight = pageMinimumHeight(blocks);
 
   const bgColor = pageSettings?.backgroundColor || '#ffffff';
