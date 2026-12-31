@@ -6,6 +6,8 @@ import SettingsPage from '../Settings/SettingsPage';
 import Icon from '../UI/Icon';
 import type { StaticSite } from '../../types/global';
 import AssetManager from '../Assets/AssetManager';
+import { externalDependencies } from '../../editor/exportWarnings';
+import { brokenPageLinks } from '../../editor/pageLinks';
 
 type Props = {
   onOpenStatic: (site: StaticSite) => void;
@@ -31,6 +33,10 @@ export default function TopBar({ onOpenStatic, viewCode, onViewCode, onPreview, 
   const [showAI, setShowAI] = useState(false);
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [assetsOpen, setAssetsOpen] = useState(false);
+  const [exportIds, setExportIds] = useState<string[] | null>(null);
+  const [compressImages, setCompressImages] = useState(false);
+  const [minify, setMinify] = useState(false);
+  const [exportPath, setExportPath] = useState<string | null>(null);
   const menuRef = useRef<HTMLDivElement | null>(null);
 
   useEffect(() => {
@@ -112,8 +118,15 @@ export default function TopBar({ onOpenStatic, viewCode, onViewCode, onPreview, 
   const handleExport = async (format: 'zip' | 'folder') => {
     setExportOpen(false);
     if (!window.api?.exportSite) { setStatus('Export is available in the desktop app.'); return; }
-    const { css, pages: htmlPages } = serializeSite(pages);
-    const assets = collectAssetFileNames(pages);
+    const chosen = exportIds === null ? pages : pages.filter(p => exportIds.includes(p.id));
+    if (!chosen.length) { setStatus('Select at least one page to export.'); return; }
+    const dependencies = externalDependencies(chosen);
+    const broken = brokenPageLinks(chosen, chosen);
+    const warnings = [...dependencies, ...(broken.length ? ['Some links point to missing or unselected pages.'] : [])];
+    if (warnings.length && !confirm(`${warnings.join('\n')}\n\nContinue exporting?`)) return;
+    const { css, pages: allHtml } = serializeSite(pages);
+    const htmlPages = allHtml.filter((_, i) => chosen.some(p => p.id === pages[i].id));
+    const assets = collectAssetFileNames(chosen);
     if (window.api.listAssets) {
       try {
         const library = await window.api.listAssets();
@@ -122,9 +135,12 @@ export default function TopBar({ onOpenStatic, viewCode, onViewCode, onPreview, 
       } catch (error) { setStatus(`Cannot check assets: ${String(error)}`); return; }
     }
     setStatus('Exporting...');
-    const result = await window.api.exportSite({ format, css, assets, pages: htmlPages, project: { version: 2, pages, activePageId } });
+    const result = await window.api.exportSite({ format, css, assets, pages: htmlPages,
+      project: { version: 2, pages: chosen, activePageId: chosen.some(p => p.id === activePageId) ? activePageId : chosen[0].id },
+      options: { compressImages, minify } });
     if (result.canceled) { setStatus(null); return; }
     if (!result.ok) { setStatus(`Export failed: ${result.error || 'Unknown error'}`); return; }
+    setExportPath(result.path || null);
     setStatus(format === 'zip' ? 'ZIP exported successfully.' : 'Folder exported successfully.');
   };
 
@@ -170,6 +186,9 @@ export default function TopBar({ onOpenStatic, viewCode, onViewCode, onPreview, 
         </div>
          <button className="btn btn-ghost settings-button" onClick={() => { setExportOpen(false); setSettingsOpen(true); }} type="button" aria-haspopup="dialog"><Icon name="settings" />Settings</button>
         <button className="btn btn-ghost" onClick={onPreview} type="button" title="Preview (Ctrl+P)"><Icon name="eye" />Preview</button>
+        {exportPath && <button className="btn btn-ghost" onClick={async () => {
+          try { await window.api.openExportedSite(exportPath); } catch (e) { setStatus(String(e)); }
+        }}>Open exported site in browser</button>}
         <div className="export-menu" ref={menuRef}>
           <button
             className="btn btn-primary"
@@ -182,6 +201,17 @@ export default function TopBar({ onOpenStatic, viewCode, onViewCode, onPreview, 
           </button>
           {exportOpen && (
             <div className="export-dropdown" role="menu">
+              <fieldset style={{ padding: 8 }}><legend>Pages to export</legend>
+                <button className="btn btn-ghost" onClick={() => setExportIds(null)}>Select all pages</button>
+                {pages.map(page => <label key={page.id} style={{ display: 'block' }}>
+                  <input type="checkbox" checked={exportIds === null || exportIds.includes(page.id)} onChange={event => {
+                    const ids = exportIds ?? pages.map(p => p.id);
+                    setExportIds(event.target.checked ? [...ids, page.id] : ids.filter(id => id !== page.id));
+                  }} /> {page.name}
+                </label>)}
+              </fieldset>
+              <label style={{ display: 'block', padding: 8 }}><input type="checkbox" checked={compressImages} onChange={e => setCompressImages(e.target.checked)} /> Compress PNG/JPEG images</label>
+              <label style={{ display: 'block', padding: 8 }} title="Conservative whitespace minification preserves scripts and strings."><input type="checkbox" checked={minify} onChange={e => setMinify(e.target.checked)} /> Compact CSS and JavaScript</label>
               <button className="export-option" onClick={() => handleExport('zip')} type="button">
                 <span className="export-option-title">Export as ZIP</span>
                 <span className="export-option-desc">One file, ready to upload</span>

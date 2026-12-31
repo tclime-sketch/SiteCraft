@@ -14,6 +14,7 @@ export type ExportPayload = {
   assets: { fileName: string }[];
   pages?: { fileName: string; html: string }[];
   project?: any;
+  options?: { compressImages?: boolean; minify?: boolean };
 };
 
 export type ExportResult = {
@@ -28,6 +29,7 @@ declare global {
 
   interface Window {
     api: {
+      openExportedSite: (location: string) => Promise<void>;
       listAssets: () => Promise<{ fileName: string; size: number }[]>;
       changeAsset: (action: 'rename' | 'replace' | 'delete', name: string, label?: string) => Promise<{ fileName: string } | null>;
       openStaticSite: () => Promise<StaticSite | null>;

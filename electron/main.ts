@@ -3,7 +3,7 @@ import { youtubeRequestHeaders } from './youtube';
 import * as path from 'path';
 import * as fs from 'fs';
 import { pathToFileURL } from 'url';
-import { exportSite } from './ipc/export';
+import { exportSite, openExportedSite } from './ipc/export';
 import { saveProject, openProject, openProjectPath, getRecentProjects, clearRecentProjects } from './ipc/project';
 import { generateAiSite } from './ipc/ai';
 import { registerStaticSites } from './ipc/staticSite';
@@ -170,6 +170,10 @@ app.whenReady().then(() => {
   });
 
   ipcMain.handle('save-project', async (_event, payload) => saveProject(payload, getAssetsDir()));
+  ipcMain.handle('open-exported-site', async (event, location: string) => {
+    if (event.senderFrame !== event.sender.mainFrame) throw new Error('Unavailable in preview.');
+    await openExportedSite(location);
+  });
   ipcMain.handle('open-project', async () => openProject(getAssetsDir()));
   ipcMain.handle('open-project-path', async (_event, filePath: string) => openProjectPath(filePath, getAssetsDir()));
   ipcMain.handle('get-recent-projects', async () => getRecentProjects());

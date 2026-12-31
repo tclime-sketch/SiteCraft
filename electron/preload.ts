@@ -15,6 +15,7 @@ export type ExportPayload = {
   assets: { fileName: string }[];
   pages?: { fileName: string; html: string }[];
   project?: any;
+  options?: { compressImages?: boolean; minify?: boolean };
 };
 
 export type ExportResult = {
@@ -25,6 +26,7 @@ export type ExportResult = {
 };
 
 const api = {
+  openExportedSite: (location: string): Promise<void> => ipcRenderer.invoke('open-exported-site', location),
   listAssets: (): Promise<{ fileName: string; size: number }[]> => ipcRenderer.invoke('assets-list'),
   changeAsset: (action: 'rename' | 'replace' | 'delete', name: string, label?: string): Promise<{ fileName: string } | null> => ipcRenderer.invoke('assets-change', action, name, label),
   openStaticSite: () => ipcRenderer.invoke('static-open'),

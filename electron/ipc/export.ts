@@ -1,8 +1,10 @@
-import { dialog } from 'electron';
+import { app, dialog, shell } from 'electron';
 import * as fs from 'fs';
 import * as path from 'path';
 import JSZip from 'jszip';
 import { validateProject } from '../projectManifest';
+import { compactSource, compactHtmlScripts, compressImage } from '../exportPolish';
+import { pathToFileURL } from 'node:url';
 
 export type ExportPayload = {
   format: 'zip' | 'folder';
@@ -11,6 +13,7 @@ export type ExportPayload = {
   assets: { fileName: string }[];
   pages?: { fileName: string; html: string }[];
   project?: any;
+  options?: { compressImages?: boolean; minify?: boolean };
 };
 
 export type ExportResult = {
@@ -24,12 +27,13 @@ function ensureDir(dir: string): void {
   fs.mkdirSync(dir, { recursive: true });
 }
 
-function safeCopyAsset(assetsDir: string, fileName: string, destDir: string): void {
+function safeCopyAsset(assetsDir: string, fileName: string, destDir: string, compress = false): void {
   const safeName = path.basename(fileName);
   const src = path.join(assetsDir, safeName);
   const dest = path.join(destDir, safeName);
   if (fs.existsSync(src)) {
-    fs.copyFileSync(src, dest);
+    const data = fs.readFileSync(src);
+    fs.writeFileSync(dest, compress ? compressImage(data, safeName) : data);
   }
 }
 
@@ -59,7 +63,7 @@ async function exportAsFolder(payload: ExportPayload, assetsDir: string): Promis
   if (payload.project) fs.writeFileSync(path.join(outDir, 'project.json'), JSON.stringify(validateProject(payload.project), null, 2));
 
   for (const asset of payload.assets) {
-    safeCopyAsset(assetsDir, asset.fileName, assetsOut);
+    safeCopyAsset(assetsDir, asset.fileName, assetsOut, payload.options?.compressImages);
   }
 
   return { ok: true, path: outDir };
@@ -90,7 +94,7 @@ async function exportAsZip(payload: ExportPayload, assetsDir: string): Promise<E
     const src = path.join(assetsDir, safeName);
     if (fs.existsSync(src)) {
       const data = fs.readFileSync(src);
-      assetsFolder.file(safeName, data);
+      assetsFolder.file(safeName, payload.options?.compressImages ? compressImage(data, safeName) : data);
     }
   }
 
@@ -106,12 +110,41 @@ async function exportAsZip(payload: ExportPayload, assetsDir: string): Promise<E
 
 export async function exportSite(payload: ExportPayload, assetsDir: string): Promise<ExportResult> {
   try {
+    if (payload.options?.minify) payload = {
+      ...payload, css: compactSource(payload.css, true),
+      pages: getPages(payload).map(page => ({ ...page, html: compactHtmlScripts(page.html) })),
+    };
+    let result: ExportResult;
     if (payload.format === 'folder') {
-      return await exportAsFolder(payload, assetsDir);
+      result = await exportAsFolder(payload, assetsDir);
+    } else result = await exportAsZip(payload, assetsDir);
+    if (result.ok && result.path) {
+      exportLocations.set(result.path, { format: payload.format, entry: path.basename(getPages(payload)[0].fileName) });
+      if (exportLocations.size > 10) exportLocations.delete(exportLocations.keys().next().value!);
     }
-    return await exportAsZip(payload, assetsDir);
+    return result;
   } catch (err) {
     const message = err instanceof Error ? err.message : String(err);
     return { ok: false, error: message };
   }
+}
+
+const exportLocations = new Map<string, { format: string; entry: string }>();
+export async function openExportedSite(location: string) {
+  const known = exportLocations.get(location);
+  if (!known) throw new Error('Export the site first.');
+  let entry = path.join(location, known.entry);
+  if (known.format === 'zip') {
+    const zip = await JSZip.loadAsync(fs.readFileSync(location));
+    const dir = fs.mkdtempSync(path.join(app.getPath('temp'), 'sitecraft-export-'));
+    for (const [name, file] of Object.entries(zip.files)) {
+      if (file.dir) continue;
+      if (!/^(?:[^/\\]+\.html|styles\.css|assets\/[^/\\]+)$/.test(name)) continue;
+      const target = path.join(dir, name);
+      fs.mkdirSync(path.dirname(target), { recursive: true });
+      fs.writeFileSync(target, await file.async('nodebuffer'));
+    }
+    entry = path.join(dir, known.entry);
+  }
+  await shell.openExternal(pathToFileURL(entry).href);
 }
