@@ -9,6 +9,7 @@ import AssetManager from '../Assets/AssetManager';
 import { externalDependencies } from '../../editor/exportWarnings';
 import { brokenPageLinks } from '../../editor/pageLinks';
 import ProjectStudio from '../Studio/ProjectStudio';
+import TemplatePicker from '../Studio/TemplatePicker';
 
 type Props = {
   onOpenStatic: (site: StaticSite) => void;
@@ -36,6 +37,7 @@ export default function TopBar({ onOpenStatic, viewCode, onViewCode, onPreview, 
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [assetsOpen, setAssetsOpen] = useState(false);
   const [studioOpen, setStudioOpen] = useState(false);
+  const [templateOpen, setTemplateOpen] = useState(false);
   const [exportIds, setExportIds] = useState<string[] | null>(null);
   const [compressImages, setCompressImages] = useState(false);
   const [minify, setMinify] = useState(false);
@@ -70,13 +72,13 @@ export default function TopBar({ onOpenStatic, viewCode, onViewCode, onPreview, 
   const hasContent = pages.some((p) => p.blocks.length > 0);
 
   const handleNew = async () => {
-    if (!hasContent && pages.length <= 1) { clear(); return; }
+    if (!hasContent && pages.length <= 1) { setSettingsOpen(false); setTemplateOpen(true); return; }
     if (window.api?.confirmNew) {
       const ok = await window.api.confirmNew();
-      if (ok) clear();
+      if (ok) { setSettingsOpen(false); setTemplateOpen(true); }
       return;
     }
-    if (confirm('Clear the project and start from scratch?')) clear();
+    if (confirm('Clear the project and start from scratch?')) { setSettingsOpen(false); setTemplateOpen(true); }
   };
 
   const handleSaveProject = async () => {
@@ -231,6 +233,7 @@ export default function TopBar({ onOpenStatic, viewCode, onViewCode, onPreview, 
       {showAI && <AIBuilderModal onClose={() => setShowAI(false)} />}
       {assetsOpen && <AssetManager onClose={() => setAssetsOpen(false)} />}
       {studioOpen && <ProjectStudio onClose={() => setStudioOpen(false)} />}
+      {templateOpen && <TemplatePicker onClose={() => setTemplateOpen(false)} />}
       {settingsOpen && <SettingsPage onClose={() => setSettingsOpen(false)}
         theme={theme} onToggleTheme={onToggleTheme} zoom={zoom} onZoomChange={onZoomChange}
         livePreviewVisible={livePreviewVisible} onLivePreviewChange={onLivePreviewChange}

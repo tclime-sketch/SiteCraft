@@ -330,3 +330,4 @@ body { background: var(--ui-bg); }
 .studio-code { width: 100%; min-height: 180px; resize: vertical; font: 12px/1.5 monospace; color: var(--ui-text); background: var(--ui-input); border: 1px solid var(--ui-border-control); padding: 8px; }
 .component-preview { background: white; color: #242429; padding: 8px; border: 1px solid var(--ui-border); overflow: auto; }
 .token-grid { display: grid; grid-template-columns: repeat(auto-fit,minmax(180px,1fr)); gap: 8px; }
+.template-grid { display: flex; flex-wrap: wrap; gap: 8px; }
