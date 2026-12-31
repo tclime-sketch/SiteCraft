@@ -9,7 +9,7 @@ export function renderBuiltForm(props: any, id: string) {
       const common = `id="${escape(fid)}" name="${escape(name)}"${field.type==='checkbox'?'':' class="sb-input"'}${required} data-validation-message="${escape(field.message || '')}"`;
       let input = field.type === 'textarea' ? `<textarea ${common}></textarea>` :
         field.type === 'select' ? `<select ${common}><option value="">Choose…</option>${(field.options || []).map(option => `<option>${escape(option)}</option>`).join('')}</select>` :
-        field.type === 'radio' ? `<fieldset><legend>${escape(field.label)}${field.required ? ' *' : ''}</legend>${(field.options || []).map((option, i) => `<label><input id="${fid}-${i}" name="${name}" type="radio" value="${escape(option)}"${required} data-validation-message="${escape(field.message || '')}">${escape(option)}</label>`).join('')}</fieldset>` :
+        field.type === 'radio' ? `<fieldset><legend>${escape(field.label)}${field.required ? ' *' : ''}</legend>${(field.options || []).map((option, i) => `<label><input id="${escape(fid)}-${i}" name="${name}" type="radio" value="${escape(option)}"${required} data-validation-message="${escape(field.message || '')}">${escape(option)}</label>`).join('')}</fieldset>` :
         `<input ${common} type="${['text','email','checkbox','date'].includes(field.type) ? field.type : 'text'}"${field.type === 'checkbox' ? ' value="yes"' : ''}>`;
       return field.type === 'radio' ? input : `<label class="sw-field" for="${escape(fid)}">${escape(field.label)}${field.required ? ' *' : ''}${input}</label>`;
     }).join('')}

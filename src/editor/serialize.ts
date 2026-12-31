@@ -27,6 +27,7 @@ import type { ProjectMeta } from './projectMeta';
 import { customCodeDocument } from './customCode';
 import { renderBuiltForm, initBuiltForms } from './forms';
 import { normalizedTimeline, initTimelines } from './timeline';
+import { responsiveCss, scalableFonts } from './responsive';
 
 function escapeHtml(value: string): string {
   return value
@@ -696,7 +697,8 @@ function renderPlacedBlock(block: AnyBlock): string {
 function renderWidgetContent(block: AnyBlock): string {
   const appearance = block.appearance;
   const content = renderBlockInner(block);
-  const styled = appearance ? `<div class="widget-skin${appearance.radius !== undefined ? ' has-radius' : ''}${appearance.background ? ' has-background' : ''}${appearance.borderWidth !== undefined ? ' has-border' : ''}" style="${escapeAttr(appearanceCss(appearance))}">${content}</div>` : content;
+  const styled = (appearance ? `<div class="widget-skin${appearance.radius !== undefined ? ' has-radius' : ''}${appearance.background ? ' has-background' : ''}${appearance.borderWidth !== undefined ? ' has-border' : ''}" style="${escapeAttr(appearanceCss(appearance))}">${content}</div>` : content)
+    .replace(/style="([^"]*)"/g, (_, value) => `style="${scalableFonts(value)}"`);
   return block.timeline ? `<div data-sc-timeline="${escapeAttr(JSON.stringify(normalizedTimeline(block.timeline)))}">${styled}</div>` : styled;
 }
 
@@ -1441,13 +1443,13 @@ ${widgetIdentityCss}
 }
 
 let cachedSiteCss: string | undefined;
-export function siteCss(): string { return cachedSiteCss ??= buildCss() + `
+export function siteCss(): string { return cachedSiteCss ??= scalableFonts(buildCss()) + `
 @media (max-width: 560px) { .sb-hide-mobile { display: none !important; } }
 @media (min-width: 561px) and (max-width: 1024px) { .sb-hide-tablet { display: none !important; } }
 `; }
 
 export function serializeSite(pages: SitePageLike[], meta?: ProjectMeta): { css: string; pages: { fileName: string; html: string }[] } {
-  const css = siteCss() + tokenCss(meta?.design);
+  const css = siteCss() + tokenCss(meta?.design) + responsiveCss(pages);
   const htmlPages = pages.map((p, i) => ({
     fileName: pageFileName(p, i, pages),
     html: buildPageHtml(p, pages, 'styles.css', meta)

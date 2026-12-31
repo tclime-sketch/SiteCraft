@@ -1,10 +1,13 @@
 import { useEditorStore } from '../store/editorStore';
+import { responsiveBlock } from './responsive';
 
 export type Box = { id: string; x: number; y: number; width: number; height: number };
 export function canvasBoxes(): Box[] {
   const canvas = document.getElementById('canvas-surface');
   if (!canvas) return [];
-  return useEditorStore.getState().blocks.map(block => {
+  const state = useEditorStore.getState();
+  return state.blocks.map(source => {
+    const block = responsiveBlock(source, state.editingBreakpoint);
     const el = Array.from(canvas.querySelectorAll<HTMLElement>(':scope > .block-wrapper')).find(el => el.dataset.blockId === block.id);
     return { id: block.id, x: block.x, y: block.y, width: block.width, height: el?.offsetHeight || 120 };
   });

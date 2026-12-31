@@ -5,6 +5,7 @@ import { pageLayout, type PageLayout } from '../editor/widgetDesign';
 import { defaultProps } from '../editor/blockRegistry';
 import { getCatalogWidget } from '../editor/widgetCatalog';
 import { defaultMeta, normalizeMeta, projectSignature, type ProjectMeta, type ComponentMaster } from '../editor/projectMeta';
+import { geometryPatch, responsiveBlock, type Breakpoint, type ResponsiveOverride } from '../editor/responsive';
 
 export type PageSettings = {
   layout: PageLayout;
@@ -84,6 +85,9 @@ export function createDefaultPages(): SitePage[] {
 }
 
 type EditorState = {
+  editingBreakpoint: Breakpoint;
+  setBreakpoint: (breakpoint: Breakpoint) => void;
+  setResponsive: (id: string, value: ResponsiveOverride | undefined) => void;
   meta: ProjectMeta;
   updateMeta: (patch: Partial<ProjectMeta>) => void;
   createComponent: (name: string) => string | undefined;
@@ -314,6 +318,7 @@ function normalizeBlocks(blocks: any[]): AnyBlock[] {
       componentLink: b?.componentLink,
       tokenOverrides: b?.tokenOverrides,
       timeline: b?.timeline,
+      responsive: b?.responsive,
       appearance: b?.appearance && typeof b.appearance === 'object' ? { ...b.appearance } : undefined,
       motion: b?.motion && Array.isArray(b.motion.points) ? { durationMs: Number(b.motion.durationMs) || 1000, points: b.motion.points.map((pt:any)=>({dx:Number(pt.dx)||0, dy:Number(pt.dy)||0, t:Number(pt.t)||0})) } : undefined,
       props,
@@ -419,8 +424,22 @@ function editKey(before: SitePage[], after: SitePage[]): string {
   });
   return keys.includes('structural') ? '' : keys.sort().join('|');
 }
+function metaEditKey(before: ProjectMeta, after: ProjectMeta): string {
+  const paths: string[] = [];
+  const compare = (a: any, b: any, path: string) => {
+    if (JSON.stringify(a) === JSON.stringify(b)) return;
+    if (a && b && typeof a === 'object' && typeof b === 'object' && !Array.isArray(a) && !Array.isArray(b)) {
+      for (const key of new Set([...Object.keys(a), ...Object.keys(b)])) compare(a[key], b[key], path + '.' + key);
+    } else paths.push(path);
+  };
+  compare(before,after,'meta');
+  return paths.length === 1 && /^meta\.(design|seo)\./.test(paths[0]) ? paths[0] : '';
+}
 
 export const useEditorStore = create<EditorState>((set, get) => ({
+  editingBreakpoint: 'desktop',
+  setBreakpoint: editingBreakpoint => set({ editingBreakpoint }),
+  setResponsive: (id, value) => set(state => state.editingBreakpoint === 'desktop' ? {} : updateActivePage(state, p => ({ ...p, blocks: p.blocks.map(b => b.id === id ? { ...b, responsive: { ...b.responsive, [state.editingBreakpoint]: value } } : b) }))),
   meta: defaultMeta(),
   updateMeta: patch => set(state => ({ meta: { ...state.meta, ...patch } })),
   createComponent: name => {
@@ -513,11 +532,14 @@ export const useEditorStore = create<EditorState>((set, get) => ({
     state.setSelection(ids.includes(id) ? ids.filter(item => !members.includes(item)) : [...ids, ...members]);
   },
   moveSelection: (dx, dy) => set(state => {
-    const selected = state.blocks.filter(b => state.selectedIds.includes(b.id));
+    const selected = state.blocks.filter(b => state.selectedIds.includes(b.id)).map(b => responsiveBlock(b, state.editingBreakpoint));
     if (!selected.length) return {};
     dx = Math.max(dx, -Math.min(...selected.map(b => b.x)));
     dy = Math.max(dy, -Math.min(...selected.map(b => b.y)));
-    return updateActivePage(state, p => ({ ...p, blocks: p.blocks.map(b => state.selectedIds.includes(b.id) ? { ...b, x: Math.round(b.x + dx), y: Math.round(b.y + dy) } : b) }));
+    return updateActivePage(state, p => ({ ...p, blocks: p.blocks.map(b => {
+      const current = responsiveBlock(b, state.editingBreakpoint);
+      return state.selectedIds.includes(b.id) ? geometryPatch(b, { x: Math.round(current.x + dx), y: Math.round(current.y + dy) }, state.editingBreakpoint) : b;
+    }) }));
   }),
   removeSelection: () => set(state => ({
     ...updateActivePage(state, p => ({ ...p, blocks: p.blocks.filter(b => !state.selectedIds.includes(b.id)) })),
@@ -536,7 +558,7 @@ export const useEditorStore = create<EditorState>((set, get) => ({
   }),
   setPositions: positions => set(state => updateActivePage(state, p => ({ ...p, blocks: p.blocks.map(b => {
     const pos = positions.find(item => item.id === b.id);
-    return pos ? { ...b, x: Math.max(0, Math.round(pos.x)), y: Math.max(0, Math.round(pos.y)) } : b;
+    return pos ? geometryPatch(b, { x: Math.max(0, Math.round(pos.x)), y: Math.max(0, Math.round(pos.y)) }, state.editingBreakpoint) : b;
   }) }))),
   layerSelection: direction => set(state => updateActivePage(state, p => {
     let blocks = [...p.blocks];
@@ -565,6 +587,7 @@ export const useEditorStore = create<EditorState>((set, get) => ({
       const px = typeof x === 'number' ? Math.max(0, Math.round(x)) : 40;
       const py = typeof y === 'number' ? Math.max(0, Math.round(y)) : nextY(active.blocks);
       const block = createBlock(type, px, py);
+      if (state.editingBreakpoint !== 'desktop') block.responsive = { [state.editingBreakpoint]: { x: px, y: py, width: Math.min(block.width, state.editingBreakpoint === 'mobile' ? 350 : 780) } };
       const next = updateActivePage(state as EditorState, (p) => ({ ...p, blocks: [...p.blocks, block] }));
       return { ...next, selectedId: block.id };
     }),
@@ -614,19 +637,19 @@ export const useEditorStore = create<EditorState>((set, get) => ({
   moveBlockBy: (id, dx, dy) =>
     set((state) => updateActivePage(state as EditorState, (p) => ({
       ...p,
-      blocks: p.blocks.map((b) => (b.id === id ? ({ ...b, x: Math.max(0, Math.round(b.x + dx)), y: Math.max(0, Math.round(b.y + dy)) } as AnyBlock) : b)),
+      blocks: p.blocks.map((b) => { const current = responsiveBlock(b, state.editingBreakpoint); return b.id === id ? geometryPatch(b, { x: Math.max(0, Math.round(current.x + dx)), y: Math.max(0, Math.round(current.y + dy)) }, state.editingBreakpoint) : b; }),
     }))),
 
   setBlockPosition: (id, x, y) =>
     set((state) => updateActivePage(state as EditorState, (p) => ({
       ...p,
-      blocks: p.blocks.map((b) => (b.id === id ? ({ ...b, x: Math.max(0, Math.round(x)), y: Math.max(0, Math.round(y)) } as AnyBlock) : b)),
+      blocks: p.blocks.map((b) => (b.id === id ? geometryPatch(b, { x: Math.max(0, Math.round(x)), y: Math.max(0, Math.round(y)) }, state.editingBreakpoint) : b)),
     }))),
 
   resizeBlock: (id, width) =>
     set((state) => updateActivePage(state as EditorState, (p) => ({
       ...p,
-      blocks: p.blocks.map((b) => (b.id === id ? ({ ...b, width: Math.max(120, Math.round(width)) } as AnyBlock) : b)),
+      blocks: p.blocks.map((b) => (b.id === id ? geometryPatch(b, { width: Math.max(120, Math.round(width)) }, state.editingBreakpoint) : b)),
     }))),
 
   removeBlock: (id) =>
@@ -837,7 +860,7 @@ useEditorStore.subscribe((state, previous) => {
   }
   if (historyApplying || (state.pages === previous.pages && state.meta === previous.meta)) return;
   if (projectSignature(state.pages, state.meta) === projectSignature(previous.pages, previous.meta)) return;
-  const key = state.meta !== previous.meta ? '' : editKey(previous.pages, state.pages);
+  const key = state.meta !== previous.meta ? metaEditKey(previous.meta, state.meta) : editKey(previous.pages, state.pages);
   const now = Date.now();
   const merge = groupDepth ? groupRecorded : key && key === lastEditKey && now - lastEditTime < 650;
   if (!merge) history.past.push(snapshot(previous));

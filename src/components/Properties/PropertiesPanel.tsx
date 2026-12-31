@@ -12,6 +12,8 @@ import { WIDGET_DESIGNS } from '../../editor/widgetFoundation';
 import { AppearanceFields, LayoutFields } from './DesignFields';
 import FormBuilder from '../Studio/FormBuilder';
 import TimelinePanel from '../Studio/TimelinePanel';
+import ResponsivePanel from '../Studio/ResponsivePanel';
+import { responsiveBlock } from '../../editor/responsive';
 import type {
   AnyBlock,
   ButtonProps,
@@ -1354,7 +1356,9 @@ export default function PropertiesPanel() {
   const removeBlock = useEditorStore((s) => s.removeBlock);
   const bringBlockForward = useEditorStore((s) => s.bringBlockForward);
   const sendBlockBackward = useEditorStore((s) => s.sendBlockBackward);
-  const block = blocks.find((b) => b.id === selectedId) || null;
+  const breakpoint = useEditorStore(s => s.editingBreakpoint);
+  const source = blocks.find((b) => b.id === selectedId);
+  const block = source ? responsiveBlock(source, breakpoint) : null;
   const widget = block ? getCatalogWidget(block.type) : undefined;
   if (block?.componentLink) return <aside className="properties"><div className="properties-body">
     <h2>Linked component instance</h2>
@@ -1388,6 +1392,7 @@ export default function PropertiesPanel() {
           </div>
           <AppearanceFields block={block} />
           <TimelinePanel block={block} />
+          <ResponsivePanel block={block} />
           {block.type === 'contactForm' && <FormBuilder block={block} />}
           {block.type === 'customCode' && <fieldset><legend>Custom code</legend>
             <p>Runs in an isolated iframe in canvas and export. Scripts cannot access the editor or parent page. Network requests and form submissions are blocked; HTTPS images are allowed.</p>

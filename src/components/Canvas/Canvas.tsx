@@ -9,9 +9,13 @@ import { initPageExtent } from '../../editor/pageExtent';
 import Icon from '../UI/Icon';
 import SelectionToolbar from './SelectionToolbar';
 import { tokenVariables, tokenRules } from '../../editor/designTokens';
+import { responsiveBlock, responsiveCss } from '../../editor/responsive';
 
 export default function Canvas() {
-  const blocks = useEditorStore((s) => s.blocks);
+  const sourceBlocks = useEditorStore((s) => s.blocks);
+  const breakpoint = useEditorStore(s => s.editingBreakpoint);
+  const blocks = useMemo(() => sourceBlocks.map(b => responsiveBlock(b, breakpoint)), [sourceBlocks, breakpoint]);
+  const [showHidden, setShowHidden] = useState(true);
   const selectedId = useEditorStore((s) => s.selectedId);
   const selectedIds = useEditorStore(s => s.selectedIds);
   const guides = useEditorStore(s => s.guides);
@@ -51,7 +55,8 @@ export default function Canvas() {
   }`, []);
 
   const bgStyle: CSSProperties = {
-    minWidth: 760,
+    minWidth: breakpoint === 'mobile' ? 390 : breakpoint === 'tablet' ? 820 : 760,
+    width: breakpoint === 'mobile' ? 390 : breakpoint === 'tablet' ? 820 : undefined,
     minHeight: layout === 'free' ? `max(${canvasHeight}px, var(--page-content-min, 0px))` : 500,
     '--layout-gap': `${clampDesign(page.layoutGap, 0, 100, 24)}px`,
     '--layout-columns': layoutColumns(layout),
@@ -69,7 +74,7 @@ export default function Canvas() {
 
   return (
     <section className="canvas-panel">
-      <style>{widgetCss}{tokenRules}</style>
+      <style>{widgetCss}{tokenRules}{responsiveCss([{ blocks: sourceBlocks, page }], breakpoint, showHidden)}</style>
       <div className="canvas-header">
         <div>
           <h2 className="canvas-title">Page</h2>
@@ -78,10 +83,14 @@ export default function Canvas() {
         <select className="prop-input" aria-label="Page layout" style={{ width: 'auto' }} value={layout} onChange={event => updatePage({ layout: event.target.value as typeof layout })}>
           {LAYOUTS.map(item => <option key={item.id} value={item.id}>{item.label}</option>)}
         </select>
+        <select className="prop-input" aria-label="Canvas breakpoint" style={{ width: 'auto' }} value={breakpoint} onChange={event => useEditorStore.getState().setBreakpoint(event.target.value as typeof breakpoint)}>
+          <option value="desktop">Desktop</option><option value="tablet">Tablet · 820px</option><option value="mobile">Mobile · 390px</option>
+        </select>
+        {breakpoint !== 'desktop' && <label><input type="checkbox" checked={showHidden} onChange={e=>setShowHidden(e.target.checked)} />Show hidden widgets</label>}
       </div>
       <SelectionToolbar />
       <div className="canvas-scroll">
-        <div className={`canvas-page-viewport sb-page ${design.enabled ? 'sc-token-theme' : ''}`} style={design.enabled ? tokenVariables(design[design.active]) as CSSProperties : undefined}>
+        <div className={`canvas-page-viewport sb-page ${design.enabled ? 'sc-token-theme' : ''}`} style={{ ...(design.enabled ? tokenVariables(design[design.active]) : {}), ...(breakpoint !== 'desktop' ? { width: breakpoint === 'mobile' ? 390 : 820, minWidth: breakpoint === 'mobile' ? 390 : 820, maxWidth: breakpoint === 'mobile' ? 390 : 820 } : {}) } as CSSProperties}>
         <div
           id="canvas-surface"
            className={`canvas-surface freeform sb-canvas sb-layout ${page.useGlobalWidgetColors ? 'sb-global-widget-theme' : ''} ${isDarkColor(page.backgroundColor) ? 'sb-dark-page' : ''} ${isOver ? 'is-over' : ''}`}
