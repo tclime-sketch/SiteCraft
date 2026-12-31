@@ -92,6 +92,16 @@ app.whenReady().then(async()=>{
     assert.equal(await run(`window.store.getState().dirty`),true);
     assert.equal(await run(`getComputedStyle(document.querySelector('.block-wrapper')).gridColumn`),'1 / -1');
     console.log('PASS: 40 searchable theme swatches, dark preset switching, 24 starter picker entries and three-column full-row insertion');
+    await settle(`Array.from(document.querySelectorAll('.topbar button')).find(b=>b.textContent==='Premade sites').click()`);
+    assert.equal(await run(`document.querySelectorAll('.premade-site-list button').length`),6);
+    await settle(`document.querySelectorAll('.premade-site-list button')[2].click()`);
+    await settle(`(()=>{const select=document.querySelector('dialog[open] select');select.value='1';select.dispatchEvent(new Event('change',{bubbles:true}))})()`);
+    assert.equal(await run(`document.querySelector('dialog[open] select').selectedOptions[0].textContent`),'Journal');
+    await settle(`window.confirm=()=>true;Array.from(document.querySelectorAll('dialog[open] button')).find(b=>b.textContent==='Use this website').click()`);
+    assert.equal(await run(`window.store.getState().meta.seo.title`),'Field Notes');
+    assert.equal(await run(`window.store.getState().pages.length`),4);
+    assert.equal(await run(`window.store.getState().dirty`),true);
+    console.log('PASS: premade site gallery, multi-page preview selector and editable four-page project insertion');
 
     host=http.createServer(async(req,res)=>{
       try{

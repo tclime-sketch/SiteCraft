@@ -348,3 +348,8 @@ body { background: var(--ui-bg); }
 .starter-preset-list { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 8px; max-height: 370px; overflow-y: auto; margin-block: 12px; padding: 4px; }
 .starter-preset-list .btn { display: flex; flex-direction: column; white-space: normal; align-items: flex-start; text-align: left; }
 .starter-preset-list small { font-size: 10px; font-weight: 400; }
+.premade-dialog { width: min(1200px,94vw); }
+.premade-site-list { display: grid; grid-template-columns: repeat(auto-fit,minmax(170px,1fr)); gap: 8px; }
+.premade-site-list .btn { flex-direction: column; align-items: flex-start; text-align: left; white-space: normal; }
+.premade-site-list small { font-size: 10px; font-weight: 400; }
+.premade-preview-scroll { overflow: auto; max-width: 100%; background: var(--ui-bg); border: 1px solid var(--ui-border); margin-block: 12px; }

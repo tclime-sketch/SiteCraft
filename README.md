@@ -34,6 +34,13 @@ Everything runs locally on your computer. Save editable projects, export a ZIP o
 
 ## A quick look
 
+**Premade sites:** use the top-bar **Premade sites** button to preview and open
+six complete, editable four-page demos: Juniper & Rye (café), Northline Studio
+(agency), Field Notes (journal), Morrow Objects (catalogue), Stillwater Practice
+(wellness), and Atlas Digital (developer portfolio). Preview any page at desktop,
+tablet or mobile width. These fictional sites include original demo copy and
+offline illustrations; replace business details before publishing.
+
 <p align="center">
   <img src="docs/editor-screenshot.png" alt="SiteCraft editor showing the widget canvas, page layouts, and properties panel" width="100%">
 </p>

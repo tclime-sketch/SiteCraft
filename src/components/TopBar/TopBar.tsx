@@ -10,6 +10,7 @@ import { externalDependencies } from '../../editor/exportWarnings';
 import { brokenPageLinks } from '../../editor/pageLinks';
 import ProjectStudio from '../Studio/ProjectStudio';
 import TemplatePicker from '../Studio/TemplatePicker';
+import PremadePicker from '../Studio/PremadePicker';
 import { seoFiles, siteBase } from '../../editor/seo';
 
 type Props = {
@@ -39,6 +40,7 @@ export default function TopBar({ onOpenStatic, viewCode, onViewCode, onPreview, 
   const [assetsOpen, setAssetsOpen] = useState(false);
   const [studioOpen, setStudioOpen] = useState(false);
   const [templateOpen, setTemplateOpen] = useState(false);
+  const [premadeOpen,setPremadeOpen]=useState(false);
   const [exportIds, setExportIds] = useState<string[] | null>(null);
   const [compressImages, setCompressImages] = useState(false);
   const [minify, setMinify] = useState(false);
@@ -165,6 +167,7 @@ export default function TopBar({ onOpenStatic, viewCode, onViewCode, onPreview, 
       </div>
       <div className="topbar-right">
         <HistoryButtons />
+        <button className="btn btn-ghost" onClick={()=>setPremadeOpen(true)}><Icon name="home"/>Premade sites</button>
         <button className="btn btn-ghost" onClick={() => setStudioOpen(true)}><Icon name="appearance" />Project studio</button>
         <button className="btn btn-ghost" onClick={() => setAssetsOpen(true)}>Assets</button>
         <button className="btn btn-ghost" onClick={handleOpenProject} title="Open a saved project, exported ZIP or project.json manifest">Import project</button>
@@ -240,6 +243,7 @@ export default function TopBar({ onOpenStatic, viewCode, onViewCode, onPreview, 
       {assetsOpen && <AssetManager onClose={() => setAssetsOpen(false)} />}
       {studioOpen && <ProjectStudio onClose={() => setStudioOpen(false)} />}
       {templateOpen && <TemplatePicker onClose={() => setTemplateOpen(false)} />}
+      {premadeOpen && <PremadePicker onClose={()=>setPremadeOpen(false)}/>}
       {settingsOpen && <SettingsPage onClose={() => setSettingsOpen(false)}
         theme={theme} onToggleTheme={onToggleTheme} zoom={zoom} onZoomChange={onZoomChange}
         livePreviewVisible={livePreviewVisible} onLivePreviewChange={onLivePreviewChange}
