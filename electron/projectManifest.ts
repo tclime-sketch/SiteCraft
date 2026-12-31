@@ -36,6 +36,13 @@ export function validateProject(project: any): any {
       for (const field of ['x', 'y', 'width']) {
         if (block[field] !== undefined && (typeof block[field] !== 'number' || !Number.isFinite(block[field]) || block[field] < 0)) throw new Error(`Invalid widget ${field}.`);
       }
+      if (block.componentLink && (!object(block.componentLink) || !['masterId','instanceId','slotId'].every(key => typeof block.componentLink[key] === 'string'))) throw new Error('Invalid component instance link.');
+      if (block.timeline && (!object(block.timeline) || !Array.isArray(block.timeline.keys) || block.timeline.keys.length < 2 || block.timeline.keys.length > 100 || block.timeline.keys.some((key:any)=>!object(key)))) throw new Error('Invalid animation timeline.');
+      if (block.type === 'contactForm' && block.props.fields !== undefined) {
+        const fields = block.props.fields;
+        if (!Array.isArray(fields) || fields.length > 100 || fields.some((f:any)=>!object(f) || typeof f.id !== 'string' || !/^[a-zA-Z0-9_-]+$/.test(f.id) || typeof f.label !== 'string' || !['text','email','textarea','select','checkbox','radio','date'].includes(f.type) || (f.options !== undefined && (!Array.isArray(f.options) || f.options.some((o:any)=>typeof o!=='string'))))) throw new Error('Invalid form field builder configuration.');
+        if (new Set(fields.map((f:any)=>f.id)).size !== fields.length) throw new Error('Duplicate form field names.');
+      }
     }
   }
   return project;

@@ -8,13 +8,13 @@ export type PickedAsset = {
 };
 
 export type ExportPayload = {
-  format: 'zip' | 'folder';
+  format: 'zip' | 'folder' | 'single';
   html?: string;
   css: string;
   assets: { fileName: string }[];
   pages?: { fileName: string; html: string }[];
   project?: any;
-  options?: { compressImages?: boolean; minify?: boolean };
+  options?: { compressImages?: boolean; minify?: boolean; pwa?: boolean };
   files?: { fileName: string; content: string }[];
 };
 

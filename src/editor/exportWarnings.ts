@@ -3,7 +3,7 @@ import type { SitePage } from '../store/editorStore';
 export function externalDependencies(pages: SitePage[]): string[] {
   const messages = new Set<string>();
   const inspect = (value: any, key = '') => {
-    if (typeof value === 'string' && /(?:https?:)?\/\//i.test(value) && (/src|image|font|embed|video|audio|poster|texture/i.test(key) || /@import|<iframe|fonts\.googleapis\.com|fonts\.gstatic\.com|<link\b/i.test(value))) messages.add('Remote media, embedded frames or fonts require internet access.');
+    if (typeof value === 'string' && /(?:https?:)?\/\//i.test(value) && (/src|image|font|embed|video|audio|poster|texture|endpoint/i.test(key) || /@import|<(?:img|audio|video|source|iframe|link)\b|fonts\.googleapis\.com|fonts\.gstatic\.com/i.test(value))) messages.add('Remote media, forms, embedded frames or fonts require internet access.');
     else if (Array.isArray(value)) value.forEach(item => inspect(item, key));
     else if (value && typeof value === 'object') Object.entries(value).forEach(([k, v]) => inspect(v, k));
   };

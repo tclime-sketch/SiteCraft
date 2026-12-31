@@ -335,3 +335,4 @@ body { background: var(--ui-bg); }
 .timeline-marker { position: absolute; top: 8px; padding: 3px; border: 1px solid var(--ui-border-control); background: var(--ui-surface); color: var(--ui-text); border-radius: 4px; }
 .timeline-marker.active { color: var(--ui-accent); outline: 2px solid var(--ui-accent); }
 .canvas-header { flex-wrap: wrap; gap: 8px; }
+.studio-dialog fieldset { min-width: 0; border: 1px solid var(--ui-border); border-radius: var(--ui-radius-control); padding: 12px; }

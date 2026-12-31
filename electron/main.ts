@@ -3,7 +3,7 @@ import { youtubeRequestHeaders } from './youtube';
 import * as path from 'path';
 import * as fs from 'fs';
 import { pathToFileURL } from 'url';
-import { exportSite, openExportedSite } from './ipc/export';
+import { exportSite, openExportedSite, type ExportPayload } from './ipc/export';
 import { saveProject, openProject, openProjectPath, getRecentProjects, clearRecentProjects } from './ipc/project';
 import { generateAiSite } from './ipc/ai';
 import { registerStaticSites } from './ipc/staticSite';
@@ -140,13 +140,7 @@ app.whenReady().then(() => {
     'export-site',
     async (
       _event,
-      payload: {
-        format: 'zip' | 'folder';
-        html?: string;
-        css: string;
-        assets: { fileName: string }[];
-        pages?: { fileName: string; html: string }[];
-      },
+      payload: ExportPayload,
     ) => {
       return exportSite(payload, getAssetsDir());
     },

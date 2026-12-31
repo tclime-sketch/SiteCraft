@@ -44,6 +44,11 @@ Everything runs locally on your computer. Save editable projects, export a ZIP o
 
 ## ✨ Highlights
 
+**Super upgrades:** reusable linked components, an opt-in CSS-variable design system,
+sandboxed Custom Code, configurable forms, six theme presets and eight starters,
+animation timelines, IndexedDB snapshots, responsive editing, site SEO, single-file
+HTML and PWA-lite export. See the [feature guide and compatibility decisions](docs/super-upgrades.md).
+
 **Editor quality-of-life:** grouped Undo/Redo, local autosave and crash recovery,
 multi-selection with smart guides/alignment, project manifest imports, an asset
 manager, automatic navigation, export options, and breakpoint visibility.

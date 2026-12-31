@@ -32,5 +32,16 @@ try {
   s().duplicateSelection();
   const links = s().blocks.filter(b => b.componentLink).map(b => b.componentLink.instanceId);
   assert.equal(new Set(links).size, 2, 'duplicate has an independent instance identity');
+  s().cutBlock(s().selectedId);
+  const updated = JSON.parse(JSON.stringify(s().meta.components[0]));
+  updated.blocks[0].props.text = 'Latest master';
+  s().updateComponent(updated);
+  s().pasteBlock();
+  assert.ok(s().blocks.filter(b=>s().selectedIds.includes(b.id)&&b.type==='text').every(b=>b.props.text==='Latest master'),'clipboard instances resolve the current master');
+  const before = s().meta.design.light.primary;
+  s().updateMeta({ design: { ...s().meta.design, light: { ...s().meta.design.light, primary:'#111111' } } });
+  s().updateMeta({ design: { ...s().meta.design, light: { ...s().meta.design.light, primary:'#222222' } } });
+  s().undo();
+  assert.equal(s().meta.design.light.primary,before,'rapid token edits coalesce in history');
   console.log('PASS: component master updates, detach, history, persistence and independent instances');
 } finally { await server.close(); }

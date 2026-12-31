@@ -5,15 +5,16 @@ import JSZip from 'jszip';
 import { validateProject } from '../projectManifest';
 import { compactSource, compactHtmlScripts, compressImage } from '../exportPolish';
 import { pathToFileURL } from 'node:url';
+import { singleHtml, withPublishFiles } from '../publishExport';
 
 export type ExportPayload = {
-  format: 'zip' | 'folder';
+  format: 'zip' | 'folder' | 'single';
   html?: string;
   css: string;
   assets: { fileName: string }[];
   pages?: { fileName: string; html: string }[];
   project?: any;
-  options?: { compressImages?: boolean; minify?: boolean };
+  options?: { compressImages?: boolean; minify?: boolean; pwa?: boolean };
   files?: { fileName: string; content: string }[];
 };
 
@@ -113,11 +114,21 @@ async function exportAsZip(payload: ExportPayload, assetsDir: string): Promise<E
 
 export async function exportSite(payload: ExportPayload, assetsDir: string): Promise<ExportResult> {
   try {
+    for (const asset of payload.assets) if (!fs.existsSync(path.join(assetsDir,path.basename(asset.fileName)))) throw new Error(`Missing uploaded asset: ${asset.fileName}. Replace it before exporting.`);
     if (payload.options?.minify) payload = {
       ...payload, css: compactSource(payload.css, true),
       pages: getPages(payload).map(page => ({ ...page, html: compactHtmlScripts(page.html) })),
     };
     let result: ExportResult;
+    if (payload.format === 'single') {
+      const html = singleHtml(payload,assetsDir);
+      const selected = await dialog.showSaveDialog({ title:'Export single-file HTML',defaultPath:'my-site.html',filters:[{name:'HTML',extensions:['html']}] });
+      if (selected.canceled||!selected.filePath) return {ok:false,canceled:true};
+      fs.writeFileSync(selected.filePath,html);
+      exportLocations.set(selected.filePath,{format:'single',entry:''});
+      return {ok:true,path:selected.filePath};
+    }
+    payload = withPublishFiles(payload);
     if (payload.format === 'folder') {
       result = await exportAsFolder(payload, assetsDir);
     } else result = await exportAsZip(payload, assetsDir);
@@ -140,13 +151,13 @@ function safeExtraName(name: string) {
 export async function openExportedSite(location: string) {
   const known = exportLocations.get(location);
   if (!known) throw new Error('Export the site first.');
-  let entry = path.join(location, known.entry);
+  let entry = known.format==='single'?location:path.join(location, known.entry);
   if (known.format === 'zip') {
     const zip = await JSZip.loadAsync(fs.readFileSync(location));
     const dir = fs.mkdtempSync(path.join(app.getPath('temp'), 'sitecraft-export-'));
     for (const [name, file] of Object.entries(zip.files)) {
       if (file.dir) continue;
-      if (!/^(?:[^/\\]+\.html|styles\.css|assets\/[^/\\]+)$/.test(name)) continue;
+      if (!/^(?:[^/\\]+\.html|styles\.css|assets\/[^/\\]+|manifest\.webmanifest|sw\.js|register-sw\.js|sitemap\.xml|robots\.txt|README\.md)$/.test(name)) continue;
       const target = path.join(dir, name);
       fs.mkdirSync(path.dirname(target), { recursive: true });
       fs.writeFileSync(target, await file.async('nodebuffer'));

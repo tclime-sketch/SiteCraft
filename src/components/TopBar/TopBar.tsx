@@ -42,6 +42,7 @@ export default function TopBar({ onOpenStatic, viewCode, onViewCode, onPreview, 
   const [exportIds, setExportIds] = useState<string[] | null>(null);
   const [compressImages, setCompressImages] = useState(false);
   const [minify, setMinify] = useState(false);
+  const [pwa,setPwa] = useState(false);
   const [exportPath, setExportPath] = useState<string | null>(null);
   const menuRef = useRef<HTMLDivElement | null>(null);
 
@@ -121,11 +122,12 @@ export default function TopBar({ onOpenStatic, viewCode, onViewCode, onPreview, 
     setStatus('Project loaded.');
   };
 
-  const handleExport = async (format: 'zip' | 'folder') => {
+  const handleExport = async (format: 'zip' | 'folder' | 'single') => {
     setExportOpen(false);
     if (!window.api?.exportSite) { setStatus('Export is available in the desktop app.'); return; }
     const chosen = exportIds === null ? pages : pages.filter(p => exportIds.includes(p.id));
     if (!chosen.length) { setStatus('Select at least one page to export.'); return; }
+    if(format==='single'&&chosen.length!==1){setStatus('Select exactly one page for single-file HTML.');return;}
     const dependencies = externalDependencies(chosen);
     const broken = brokenPageLinks(chosen, chosen);
     const warnings = [...dependencies, ...(meta.seo.publicUrl && !siteBase(meta.seo) ? ['Public site URL is invalid; the sitemap will be empty.'] : []), ...(broken.length ? ['Some links point to missing or unselected pages.'] : [])];
@@ -144,11 +146,11 @@ export default function TopBar({ onOpenStatic, viewCode, onViewCode, onPreview, 
     const result = await window.api.exportSite({ format, css, assets, pages: htmlPages,
       files: seoFiles(htmlPages.map(p=>p.fileName),meta.seo),
       project: { version: 2, pages: chosen, meta, activePageId: chosen.some(p => p.id === activePageId) ? activePageId : chosen[0].id },
-      options: { compressImages, minify } });
+      options: { compressImages, minify, pwa: format!=='single'&&pwa } });
     if (result.canceled) { setStatus(null); return; }
     if (!result.ok) { setStatus(`Export failed: ${result.error || 'Unknown error'}`); return; }
     setExportPath(result.path || null);
-    setStatus(format === 'zip' ? 'ZIP exported successfully.' : 'Folder exported successfully.');
+    setStatus(format === 'single' ? 'Single-file HTML exported.' : format === 'zip' ? 'ZIP exported successfully.' : 'Folder exported successfully.');
   };
 
   return (
@@ -220,6 +222,7 @@ export default function TopBar({ onOpenStatic, viewCode, onViewCode, onPreview, 
               </fieldset>
               <label style={{ display: 'block', padding: 8 }}><input type="checkbox" checked={compressImages} onChange={e => setCompressImages(e.target.checked)} /> Compress PNG/JPEG images</label>
               <label style={{ display: 'block', padding: 8 }} title="Conservative whitespace minification preserves scripts and strings."><input type="checkbox" checked={minify} onChange={e => setMinify(e.target.checked)} /> Compact CSS and JavaScript</label>
+              <label style={{display:'block',padding:8}} title="Offline viewing after the first online visit; requires HTTPS or localhost."><input type="checkbox" checked={pwa} onChange={e=>setPwa(e.target.checked)}/>PWA-lite offline support (ZIP/folder)</label>
               <button className="export-option" onClick={() => handleExport('zip')} type="button">
                 <span className="export-option-title">Export as ZIP</span>
                 <span className="export-option-desc">One file, ready to upload</span>
@@ -228,6 +231,7 @@ export default function TopBar({ onOpenStatic, viewCode, onViewCode, onPreview, 
                 <span className="export-option-title">Export as Folder</span>
                 <span className="export-option-desc">A normal folder on your computer</span>
               </button>
+              <button className="export-option" onClick={()=>handleExport('single')} type="button"><span className="export-option-title">Single-file HTML</span><span className="export-option-desc">One selected page, CSS and uploaded assets inlined</span></button>
             </div>
           )}
         </div>

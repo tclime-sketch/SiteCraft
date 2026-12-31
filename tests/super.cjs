@@ -1,0 +1,97 @@
+const { app,BrowserWindow,dialog }=require('electron');
+const fs=require('node:fs/promises'), path=require('node:path'), http=require('node:http');
+const assert=require('node:assert/strict');
+const [origin,out]=process.argv.slice(2);
+app.setPath('userData',out+'/user-data');
+app.disableHardwareAcceleration();
+app.whenReady().then(async()=>{
+  const win=new BrowserWindow({show:false,width:1600,height:1200,webPreferences:{backgroundThrottling:false,partition:'super-'+Date.now()}});
+  const run=s=>win.webContents.executeJavaScript(s,true);
+  const settle=s=>run(`new Promise(resolve=>{${s};requestAnimationFrame(()=>requestAnimationFrame(resolve));})`);
+  const wait=async(fn)=>{for(let i=0;i<100;i++){if(await fn())return;await new Promise(r=>setTimeout(r,50));}throw new Error('Timed out: '+fn);};
+  let host;
+  try{
+    const {project,site}=JSON.parse(await fs.readFile(out+'/fixture.json','utf8'));
+    const {exportSite}=require('../dist-electron/ipc/export');
+    const folder=out+'/export',assets=out+'/assets';
+    await fs.mkdir(folder,{recursive:true});await fs.mkdir(assets,{recursive:true});
+    await fs.writeFile(assets+'/pixel.png',Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAusB9Y9ZlWQAAAAASUVORK5CYII=','base64'));
+    dialog.showOpenDialog=async()=>({canceled:false,filePaths:[folder]});
+    let result=await exportSite({format:'folder',...site,project,assets:[{fileName:'pixel.png'}],options:{pwa:true,minify:true}},assets);
+    assert.ok(result.ok,result.error);
+    for(const file of ['manifest.webmanifest','sw.js','register-sw.js','README.md','sitemap.xml','robots.txt','project.json'])assert.ok(await fs.readFile(folder+'/'+file));
+    dialog.showSaveDialog=async()=>({canceled:false,filePath:out+'/single.html'});
+    result=await exportSite({format:'single',css:site.css,pages:[site.pages[0]],assets:[{fileName:'pixel.png'}]},assets);
+    assert.ok(result.ok,result.error);
+    const single=await fs.readFile(out+'/single.html','utf8');
+    assert.ok(single.includes('data:image/png;base64,'));
+    assert.ok(!single.includes('<link rel="stylesheet" href="styles.css">'));
+    await win.loadFile(folder+'/index.html');await settle('');
+    assert.equal(await run('document.documentElement.lang'),'pt');
+    assert.equal(await run('document.title'),'Super Site');
+    const light=await run(`getComputedStyle(document.querySelector('[data-block-id="intro"] .sb-text')).color`);
+    await settle(`document.documentElement.dataset.theme='dark'`);
+    assert.notEqual(await run(`getComputedStyle(document.querySelector('[data-block-id="intro"] .sb-text')).color`),light);
+    assert.equal(await run('document.body.dataset.customEscape'),undefined);
+    const custom=win.webContents.mainFrame.frames.find(frame=>frame.url==='about:srcdoc');
+    assert.equal(await custom.executeJavaScript('document.querySelector("#result").textContent'),'Isolated');
+    assert.ok(await run(`document.querySelector('[data-sc-timeline]').getAnimations().length>0`));
+    await settle(`document.querySelector('[data-sc-form]').requestSubmit()`);
+    assert.match(await run(`document.querySelector('[data-form-status]').textContent`),/name/i);
+    await run(`(()=>{window.fetch=async()=>new Response('{}',{status:200});const f=document.querySelector('[data-sc-form]');for(const [name,value] of Object.entries({name:'Tester',email:'test@example.com',message:'Hi',choice:'One',date:'2027-01-01'})){f.elements[name].value=value;f.elements[name].dispatchEvent(new Event('input',{bubbles:true}));}f.elements.consent.checked=true;f.querySelector('[name="radio"]').checked=true;f.requestSubmit()})()`);
+    await wait(()=>run(`document.querySelector('[data-form-status]').textContent==='Delivered'`));
+    await run(`(()=>{window.fetch=async()=>new Response('{}',{status:500});const f=document.querySelector('[data-sc-form]');for(const [name,value] of Object.entries({name:'Tester',email:'test@example.com',message:'Hi',choice:'One',date:'2027-01-01'})){f.elements[name].value=value;f.elements[name].dispatchEvent(new Event('input',{bubbles:true}));}f.elements.consent.checked=true;f.querySelector('[name="radio"]').checked=true;f.requestSubmit()})()`);
+    await wait(()=>run(`document.querySelector('[data-form-status]').textContent==='Try again'`));
+    console.log('PASS: single-file assets, PWA support files, SEO, live theme switch, code isolation, timeline and real form success/error');
+
+    await win.loadURL(origin);
+    await run(`import('/src/store/editorStore.ts').then(m=>{window.store=m.useEditorStore})`);
+    await settle(`window.store.getState().loadProject(${JSON.stringify(project)},'super-editor')`);
+    await settle(`window.store.getState().selectBlock('intro');window.store.getState().setBreakpoint('mobile')`);
+    assert.equal(await run(`document.querySelector('.canvas-page-viewport').offsetWidth`),390);
+    assert.equal(await run(`document.querySelector('[data-block-id="intro"].block-wrapper').offsetWidth`),300);
+    await settle(`window.store.getState().resizeBlock('intro',280)`);
+    assert.equal(await run(`window.store.getState().blocks[0].width`),700);
+    assert.equal(await run(`window.store.getState().blocks[0].responsive.mobile.width`),280);
+    await run(`import('/src/editor/snapshots.ts').then(m=>{window.snapshots=m.snapshotStorage})`);
+    await run(`window.snapshots.save({id:'s1',projectId:'test',label:'Before',timestamp:new Date().toISOString(),project:${JSON.stringify(project)}})`);
+    assert.equal(await run(`window.snapshots.list('test').then(items=>items.length)`),1);
+    await settle(`window.store.getState().restoreSnapshot(${JSON.stringify(project)})`);
+    assert.equal(await run(`window.store.getState().blocks[0].responsive.mobile.width`),300);
+    await settle(`window.store.getState().undo()`);
+    assert.equal(await run(`window.store.getState().blocks[0].responsive.mobile.width`),280);
+    console.log('PASS: breakpoint editing isolates desktop geometry; IndexedDB snapshots and restore undo work');
+    await settle(`window.store.getState().setBreakpoint('desktop');window.store.getState().selectBlock('intro');window.masterId=window.store.getState().createComponent('Shared intro');window.store.getState().insertComponent(window.masterId);window.dispatchEvent(new CustomEvent('sitecraft:component-edit',{detail:window.masterId}))`);
+    await wait(()=>run(`!!document.querySelector('dialog[open] #master-title')`));
+    await settle(`(()=>{const input=document.querySelector('dialog[open] details[open] input');Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,'value').set.call(input,'Edited master');input.dispatchEvent(new Event('input',{bubbles:true}))})()`);
+    await settle(`Array.from(document.querySelectorAll('dialog[open] button')).find(b=>b.textContent==='Save master and update instances').click()`);
+    assert.equal(await run(`window.store.getState().blocks.filter(b=>b.props.text==='Edited master').length`),2);
+    await settle(`Array.from(document.querySelectorAll('.topbar button')).find(b=>b.textContent==='Project studio').click()`);
+    await settle(`Array.from(document.querySelectorAll('dialog[open] button')).find(b=>b.textContent==='Snapshots').click()`);
+    await settle(`Array.from(document.querySelectorAll('dialog[open] button')).find(b=>b.textContent==='Save snapshot').click()`);
+    await wait(()=>run(`Array.from(document.querySelectorAll('dialog[open] [role="status"]')).some(el=>el.textContent==='Snapshot saved.')`));
+    assert.equal(await run(`document.querySelectorAll('dialog[open] .asset-list li').length`),1);
+    await settle(`Array.from(document.querySelectorAll('dialog[open] button')).find(b=>b.textContent==='Done').click()`);
+    console.log('PASS: native component master editor updates two instances and snapshot panel saves through IndexedDB');
+
+    host=http.createServer(async(req,res)=>{
+      try{
+        const name=new URL(req.url,'http://localhost').pathname.slice(1)||'index.html';
+        if(name.includes('..'))throw new Error();
+        const file=path.join(folder,name);
+        const type=name.endsWith('.js')?'application/javascript':name.endsWith('.css')?'text/css':name.endsWith('.html')?'text/html':name.endsWith('.webmanifest')?'application/manifest+json':'application/octet-stream';
+        res.writeHead(200,{'Content-Type':type});res.end(await fs.readFile(file));
+      }catch{res.writeHead(404);res.end('Missing');}
+    });
+    await new Promise(resolve=>host.listen(0,'127.0.0.1',resolve));
+    const address=`http://127.0.0.1:${host.address().port}/`;
+    await win.loadURL(address);
+    await run(`navigator.serviceWorker.ready.then(()=>new Promise(resolve=>{if(navigator.serviceWorker.controller)resolve();else navigator.serviceWorker.addEventListener('controllerchange',resolve,{once:true})}))`);
+    await new Promise(resolve=>{host.close(resolve);host.closeAllConnections();});
+    const loaded=new Promise(resolve=>win.webContents.once('did-finish-load',resolve));
+    win.reload();await loaded;
+    assert.equal(await run('document.title'),'Super Site');
+    console.log('PASS: PWA-lite loads the root page offline after actual service worker installation');
+    app.exit(0);
+  }catch(error){console.error(error);host?.close();host?.closeAllConnections();app.exit(1);}
+});
