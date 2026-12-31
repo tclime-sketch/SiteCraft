@@ -16,6 +16,7 @@ export type ExportPayload = {
   pages?: { fileName: string; html: string }[];
   project?: any;
   options?: { compressImages?: boolean; minify?: boolean };
+  files?: { fileName: string; content: string }[];
 };
 
 export type ExportResult = {

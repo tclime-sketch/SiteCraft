@@ -14,6 +14,7 @@ export type ExportPayload = {
   pages?: { fileName: string; html: string }[];
   project?: any;
   options?: { compressImages?: boolean; minify?: boolean };
+  files?: { fileName: string; content: string }[];
 };
 
 export type ExportResult = {
@@ -60,6 +61,7 @@ async function exportAsFolder(payload: ExportPayload, assetsDir: string): Promis
     fs.writeFileSync(path.join(outDir, safeName), page.html, 'utf-8');
   }
   fs.writeFileSync(path.join(outDir, 'styles.css'), payload.css, 'utf-8');
+  for (const file of payload.files || []) fs.writeFileSync(path.join(outDir, safeExtraName(file.fileName)), file.content);
   if (payload.project) fs.writeFileSync(path.join(outDir, 'project.json'), JSON.stringify(validateProject(payload.project), null, 2));
 
   for (const asset of payload.assets) {
@@ -85,6 +87,7 @@ async function exportAsZip(payload: ExportPayload, assetsDir: string): Promise<E
     zip.file(safeName, page.html);
   }
   zip.file('styles.css', payload.css);
+  for (const file of payload.files || []) zip.file(safeExtraName(file.fileName), file.content);
   if (payload.project) zip.file('project.json', JSON.stringify(validateProject(payload.project), null, 2));
   const assetsFolder = zip.folder('assets');
   if (!assetsFolder) throw new Error('Failed to create assets folder in zip');
@@ -130,6 +133,10 @@ export async function exportSite(payload: ExportPayload, assetsDir: string): Pro
 }
 
 const exportLocations = new Map<string, { format: string; entry: string }>();
+function safeExtraName(name: string) {
+  if (!['sitemap.xml','robots.txt','README.md','manifest.webmanifest','sw.js','register-sw.js'].includes(name)) throw new Error('Unsupported export support file.');
+  return name;
+}
 export async function openExportedSite(location: string) {
   const known = exportLocations.get(location);
   if (!known) throw new Error('Export the site first.');

@@ -28,6 +28,7 @@ import { customCodeDocument } from './customCode';
 import { renderBuiltForm, initBuiltForms } from './forms';
 import { normalizedTimeline, initTimelines } from './timeline';
 import { responsiveCss, scalableFonts } from './responsive';
+import { pageSeo, seoFiles } from './seo';
 
 function escapeHtml(value: string): string {
   return value
@@ -1448,15 +1449,19 @@ export function siteCss(): string { return cachedSiteCss ??= scalableFonts(build
 @media (min-width: 561px) and (max-width: 1024px) { .sb-hide-tablet { display: none !important; } }
 `; }
 
-export function serializeSite(pages: SitePageLike[], meta?: ProjectMeta): { css: string; pages: { fileName: string; html: string }[] } {
+export function serializeSite(pages: SitePageLike[], meta?: ProjectMeta): { css: string; pages: { fileName: string; html: string }[]; files: { fileName: string; content: string }[] } {
   const css = siteCss() + tokenCss(meta?.design) + responsiveCss(pages);
-  const htmlPages = pages.map((p, i) => ({
-    fileName: pageFileName(p, i, pages),
+  const htmlPages = pages.map((p, i) => {
+    const fileName = pageFileName(p,i,pages), seo = pageSeo(p,fileName,i,meta?.seo);
+    return {
+    fileName,
     html: buildPageHtml(p, pages, 'styles.css', meta)
       .replace('<html lang="en">', `<html lang="en"${meta?.design.enabled ? ` data-theme="${meta.design.active}"` : ''}>`)
-      .replace('class="sb-page', `class="${meta?.design.enabled ? 'sc-token-theme ' : ''}sb-page`),
-  }));
-  return { css, pages: htmlPages };
+      .replace('class="sb-page', `class="${meta?.design.enabled ? 'sc-token-theme ' : ''}sb-page`)
+      .replace('lang="en"', `lang="${seo.language}"`)
+      .replace(/<title>[^<]*<\/title>/, () => `<title>${seo.title}</title>${seo.tags}`),
+  }});
+  return { css, pages: htmlPages, files: seoFiles(htmlPages.map(p=>p.fileName),meta?.seo) };
 }
 
 export function collectProjectAssets(pages: any[], meta: any): { fileName: string }[] {

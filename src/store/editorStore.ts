@@ -8,6 +8,8 @@ import { defaultMeta, normalizeMeta, projectSignature, type ProjectMeta, type Co
 import { geometryPatch, responsiveBlock, type Breakpoint, type ResponsiveOverride } from '../editor/responsive';
 
 export type PageSettings = {
+  seoTitle?: string;
+  seoDescription?: string;
   layout: PageLayout;
   layoutGap: number;
   layoutPadding: number;

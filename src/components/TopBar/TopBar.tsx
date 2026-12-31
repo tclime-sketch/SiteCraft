@@ -10,6 +10,7 @@ import { externalDependencies } from '../../editor/exportWarnings';
 import { brokenPageLinks } from '../../editor/pageLinks';
 import ProjectStudio from '../Studio/ProjectStudio';
 import TemplatePicker from '../Studio/TemplatePicker';
+import { seoFiles, siteBase } from '../../editor/seo';
 
 type Props = {
   onOpenStatic: (site: StaticSite) => void;
@@ -127,7 +128,7 @@ export default function TopBar({ onOpenStatic, viewCode, onViewCode, onPreview, 
     if (!chosen.length) { setStatus('Select at least one page to export.'); return; }
     const dependencies = externalDependencies(chosen);
     const broken = brokenPageLinks(chosen, chosen);
-    const warnings = [...dependencies, ...(broken.length ? ['Some links point to missing or unselected pages.'] : [])];
+    const warnings = [...dependencies, ...(meta.seo.publicUrl && !siteBase(meta.seo) ? ['Public site URL is invalid; the sitemap will be empty.'] : []), ...(broken.length ? ['Some links point to missing or unselected pages.'] : [])];
     if (warnings.length && !confirm(`${warnings.join('\n')}\n\nContinue exporting?`)) return;
     const { css, pages: allHtml } = serializeSite(pages, meta);
     const htmlPages = allHtml.filter((_, i) => chosen.some(p => p.id === pages[i].id));
@@ -141,6 +142,7 @@ export default function TopBar({ onOpenStatic, viewCode, onViewCode, onPreview, 
     }
     setStatus('Exporting...');
     const result = await window.api.exportSite({ format, css, assets, pages: htmlPages,
+      files: seoFiles(htmlPages.map(p=>p.fileName),meta.seo),
       project: { version: 2, pages: chosen, meta, activePageId: chosen.some(p => p.id === activePageId) ? activePageId : chosen[0].id },
       options: { compressImages, minify } });
     if (result.canceled) { setStatus(null); return; }
