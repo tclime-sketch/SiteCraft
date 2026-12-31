@@ -5,6 +5,7 @@ import AIBuilderModal from '../AI/AIBuilderModal';
 import SettingsPage from '../Settings/SettingsPage';
 import Icon from '../UI/Icon';
 import type { StaticSite } from '../../types/global';
+import AssetManager from '../Assets/AssetManager';
 
 type Props = {
   onOpenStatic: (site: StaticSite) => void;
@@ -29,6 +30,7 @@ export default function TopBar({ onOpenStatic, viewCode, onViewCode, onPreview, 
   const [status, setStatus] = useState<string | null>(null);
   const [showAI, setShowAI] = useState(false);
   const [settingsOpen, setSettingsOpen] = useState(false);
+  const [assetsOpen, setAssetsOpen] = useState(false);
   const menuRef = useRef<HTMLDivElement | null>(null);
 
   useEffect(() => {
@@ -112,6 +114,13 @@ export default function TopBar({ onOpenStatic, viewCode, onViewCode, onPreview, 
     if (!window.api?.exportSite) { setStatus('Export is available in the desktop app.'); return; }
     const { css, pages: htmlPages } = serializeSite(pages);
     const assets = collectAssetFileNames(pages);
+    if (window.api.listAssets) {
+      try {
+        const library = await window.api.listAssets();
+        const large = library.filter(a => a.size > 5 * 1048576 && assets.some(ref => ref.fileName === a.fileName));
+        if (large.length && !confirm(`Large assets may slow down your site:\n${large.map(a => a.fileName).join('\n')}\nExport anyway?`)) return;
+      } catch (error) { setStatus(`Cannot check assets: ${String(error)}`); return; }
+    }
     setStatus('Exporting...');
     const result = await window.api.exportSite({ format, css, assets, pages: htmlPages, project: { version: 2, pages, activePageId } });
     if (result.canceled) { setStatus(null); return; }
@@ -131,6 +140,7 @@ export default function TopBar({ onOpenStatic, viewCode, onViewCode, onPreview, 
       </div>
       <div className="topbar-right">
         <HistoryButtons />
+        <button className="btn btn-ghost" onClick={() => setAssetsOpen(true)}>Assets</button>
         <button className="btn btn-ghost" onClick={handleOpenProject} title="Open a saved project, exported ZIP or project.json manifest">Import project</button>
         <button className="btn btn-ghost" type="button" onClick={async () => {
           if (!window.api?.openStaticSite) { setStatus('Open static site in the desktop app.'); return; }
@@ -185,6 +195,7 @@ export default function TopBar({ onOpenStatic, viewCode, onViewCode, onPreview, 
         </div>
       </div>
       {showAI && <AIBuilderModal onClose={() => setShowAI(false)} />}
+      {assetsOpen && <AssetManager onClose={() => setAssetsOpen(false)} />}
       {settingsOpen && <SettingsPage onClose={() => setSettingsOpen(false)}
         theme={theme} onToggleTheme={onToggleTheme} zoom={zoom} onZoomChange={onZoomChange}
         livePreviewVisible={livePreviewVisible} onLivePreviewChange={onLivePreviewChange}

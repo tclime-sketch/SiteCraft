@@ -84,6 +84,7 @@ export function createDefaultPages(): SitePage[] {
 
 type EditorState = {
   projectId: string;
+  replaceAssetReferences: (before: string, after: string) => void;
   savedContent: string;
   dirty: boolean;
   markSaved: (pages: SitePage[], path?: string) => void;
@@ -395,6 +396,20 @@ function editKey(before: SitePage[], after: SitePage[]): string {
 }
 
 export const useEditorStore = create<EditorState>((set, get) => ({
+  replaceAssetReferences: (before, after) => set(state => {
+    const replace = (value: any): any => {
+      if (typeof value === 'string') {
+        if (value === before) return after;
+        if (value === `asset://${before}` || value === `assets/${before}` || value === `assets/${encodeURIComponent(before)}`) return `asset://${after}`;
+        return value;
+      }
+      if (Array.isArray(value)) return value.map(replace);
+      if (value && typeof value === 'object') return Object.fromEntries(Object.entries(value).map(([key, item]) => [key, replace(item)]));
+      return value;
+    };
+    const pages = replace(state.pages) as SitePage[];
+    return { pages, ...syncActive({ pages, activePageId: state.activePageId }) };
+  }),
   projectId: projectIdentity,
   savedContent: JSON.stringify(initialPages),
   dirty: false,

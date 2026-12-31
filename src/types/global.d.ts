@@ -28,6 +28,8 @@ declare global {
 
   interface Window {
     api: {
+      listAssets: () => Promise<{ fileName: string; size: number }[]>;
+      changeAsset: (action: 'rename' | 'replace' | 'delete', name: string, label?: string) => Promise<{ fileName: string } | null>;
       openStaticSite: () => Promise<StaticSite | null>;
       readStaticFile: (id: string, name: string) => Promise<string>;
       saveStaticFile: (id: string, name: string, original: string, text: string) => Promise<void>;

@@ -7,6 +7,7 @@ import { exportSite } from './ipc/export';
 import { saveProject, openProject, openProjectPath, getRecentProjects, clearRecentProjects } from './ipc/project';
 import { generateAiSite } from './ipc/ai';
 import { registerStaticSites } from './ipc/staticSite';
+import { registerAssetManager } from './ipc/assets';
 
 const isDev = !!process.env.VITE_DEV_SERVER_URL;
 
@@ -91,6 +92,7 @@ app.whenReady().then(() => {
     (details, callback) => callback({ requestHeaders: youtubeRequestHeaders(details.url, details.requestHeaders) }),
   );
   const assetsDir = getAssetsDir();
+  registerAssetManager(assetsDir);
 
   protocol.handle('asset', (request) => {
     const url = new URL(request.url);

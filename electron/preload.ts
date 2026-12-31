@@ -25,6 +25,8 @@ export type ExportResult = {
 };
 
 const api = {
+  listAssets: (): Promise<{ fileName: string; size: number }[]> => ipcRenderer.invoke('assets-list'),
+  changeAsset: (action: 'rename' | 'replace' | 'delete', name: string, label?: string): Promise<{ fileName: string } | null> => ipcRenderer.invoke('assets-change', action, name, label),
   openStaticSite: () => ipcRenderer.invoke('static-open'),
   readStaticFile: (id: string, name: string) => ipcRenderer.invoke('static-read', id, name),
   saveStaticFile: (id: string, name: string, original: string, text: string) => ipcRenderer.invoke('static-save', id, name, original, text),

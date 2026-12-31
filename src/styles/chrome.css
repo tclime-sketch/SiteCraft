@@ -312,3 +312,8 @@ body { background: var(--ui-bg); }
 .smart-guide { background: #e11d87; }
 .guide-x { top: 0; bottom: 0; width: 1px; }
 .guide-y { left: 0; right: 0; height: 1px; }
+.asset-dialog { max-width: min(950px, 90vw); max-height: 85vh; overflow: auto; }
+.asset-list { padding: 0; list-style: none; }
+.asset-list li { display: flex; align-items: center; gap: 8px; padding: 8px; border-bottom: 1px solid var(--ui-border-control); }
+.asset-list li span { flex: 1; overflow-wrap: anywhere; }
+.topbar-right { flex-wrap: wrap; }
