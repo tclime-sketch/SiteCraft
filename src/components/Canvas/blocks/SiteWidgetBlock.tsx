@@ -12,6 +12,7 @@ import { initEditorWidget } from '../../../editor/editorWidgetRuntime';
 import { navigationBlock } from '../../../editor/pageLinks';
 import { useEditorStore } from '../../../store/editorStore';
 import { themedBlock, overrideVariables } from '../../../editor/designTokens';
+import { initBuiltForms } from '../../../editor/forms';
 
 /** One content root, identical to .sb-placed in Preview/export. No extra boxes. */
 export default function SiteWidgetBlock({block}: {block: AnyBlock}) {
@@ -24,7 +25,7 @@ export default function SiteWidgetBlock({block}: {block: AnyBlock}) {
     const root = ref.current;
     const cleanups = [
       initRichWidgets(root, false), initHabitationRun(root), initAuroraPortal(root),
-      initSurpriseWidgets(root), initWidgetFoundation(root), initEditorWidget(root, block),
+      initSurpriseWidgets(root), initWidgetFoundation(root), initEditorWidget(root, block), initBuiltForms(root, true),
     ];
     return () => cleanups.forEach(cleanup => cleanup());
   }, [html, block.id]);

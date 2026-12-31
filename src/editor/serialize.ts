@@ -25,6 +25,7 @@ import { navigationBlock } from './pageLinks';
 import { tokenCss, overrideVariables, themedBlock } from './designTokens';
 import type { ProjectMeta } from './projectMeta';
 import { customCodeDocument } from './customCode';
+import { renderBuiltForm, initBuiltForms } from './forms';
 
 function escapeHtml(value: string): string {
   return value
@@ -571,6 +572,7 @@ function renderGenericWidget(block: AnyBlock): string {
   </div>`;
 }
 function renderBlockInner(block: AnyBlock): string {
+  if (block.type === 'contactForm' && Array.isArray((block.props as any).fields)) return renderBuiltForm(block.props, block.id);
   if (RICH_WIDGETS.includes(block.type)) return renderRichWidget(block, true);
   if (hasWidgetDesign(block.type)) return renderDesignedWidget(block, true);
   switch (block.type) {
@@ -1101,6 +1103,7 @@ function buildPageHtml(page: SitePageLike, all: SitePageLike[], cssFile: string,
   <script>(${initRichWidgets.toString()})(document);</script>
   <script>(${initWidgetFoundation.toString()})(document);</script>
   <script>(${initPageExtent.toString()})(document.querySelector('.sb-canvas'));</script>
+  <script>(${initBuiltForms.toString()})(document);</script>
   ${blocks.some(block => block.type === 'dinosaurGame') ? `<script>(${initHabitationRun.toString()})(document);</script>` : ''}
   ${blocks.some(block => block.type === 'auroraPortal') ? `<script>(${initAuroraPortal.toString()})(document);</script>` : ''}
   ${blocks.some(block => SURPRISE_WIDGETS.includes(block.type)) ? `<script>(${initSurpriseWidgets.toString()})(document);</script>` : ''}
