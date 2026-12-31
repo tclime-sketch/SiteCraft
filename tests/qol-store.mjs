@@ -1,0 +1,38 @@
+import { createServer } from 'vite';
+import assert from 'node:assert/strict';
+const server = await createServer({ server: { watch: null } });
+try {
+  const { useEditorStore: store } = await server.ssrLoadModule('/src/store/editorStore.ts');
+  const s = () => store.getState();
+  s().loadProject({ pages: [{ id: 'a', name: 'Home', blocks: [], page: {} }] }, 'test-a');
+  s().addBlock('text');
+  const id = s().selectedId;
+  s().updateBlock(id, { text: 'a' });
+  s().updateBlock(id, { text: 'ab' });
+  s().undo();
+  assert.notEqual(s().blocks[0].props.text, 'a', 'typing is one step');
+  s().redo();
+  assert.equal(s().blocks[0].props.text, 'ab');
+  s().beginHistoryGroup();
+  s().resizeBlock(id, 500);
+  s().resizeBlock(id, 600);
+  s().endHistoryGroup();
+  s().undo();
+  assert.notEqual(s().blocks[0].width, 500);
+  s().redo();
+  assert.equal(s().blocks[0].width, 600);
+  s().addPage('Second');
+  s().undo();
+  assert.equal(s().activePageId, 'a');
+  s().redo();
+  assert.equal(s().pages.length, 2);
+  s().loadProject({ blocks: [] }, 'test-b');
+  assert.equal(s().canUndo, false, 'new project isolates history');
+  s().loadProject({}, 'test-a');
+  assert.equal(s().pages.length, 2, 'project session restored');
+  s().undo();
+  assert.equal(s().pages.length, 1);
+  s().duplicateBlock(id);
+  assert.equal(s().canRedo, false, 'branch clears redo');
+  console.log('PASS: grouped property/resize history, page context, project isolation, redo branch');
+} finally { await server.close(); }

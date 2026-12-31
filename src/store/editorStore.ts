@@ -116,7 +116,11 @@ type EditorState = {
   pasteBlock: () => void;
   bringBlockForward: (id: string) => void;
   sendBlockBackward: (id: string) => void;
-  loadProject: (data: any) => void;
+  loadProject: (data: any, identity?: string) => void;
+  canUndo: boolean;
+  canRedo: boolean;
+  beginHistoryGroup: () => void;
+  endHistoryGroup: () => void;
   clear: () => void;
   undo: () => void;
   redo: () => void;
@@ -333,20 +337,57 @@ function loadProjectData(raw: any): { pages: SitePage[]; activePageId: string } 
 }
 
 const initialPages = createDefaultPages();
-const historyPast: SitePage[][] = [];
-const historyFuture: SitePage[][] = [];
+type Snapshot = { pages: SitePage[]; activePageId: string; selectedId: string | null };
+type History = { past: Snapshot[]; future: Snapshot[]; current?: Snapshot };
+const histories = new Map<string, History>();
+let projectIdentity = nanoid();
+let history: History = { past: [], future: [] };
 let historyApplying = false;
-let lastHistoryPages = initialPages;
+let groupDepth = 0;
+let groupRecorded = false;
+let lastEditKey = '';
+let lastEditTime = 0;
 let blockClipboard: AnyBlock | null = null;
 
-function clonePages(pages: SitePage[]): SitePage[] {
-  return JSON.parse(JSON.stringify(pages)) as SitePage[];
+function snapshot(state: Pick<EditorState, 'pages' | 'activePageId' | 'selectedId'>): Snapshot {
+  return JSON.parse(JSON.stringify({ pages: state.pages, activePageId: state.activePageId, selectedId: state.selectedId }));
+}
+
+// Coalesce only edits to the same fields of the same object. Structural
+// operations (add/delete/duplicate/reorder) are always distinct commands.
+function editKey(before: SitePage[], after: SitePage[]): string {
+  if (before.map(p => p.id).join() !== after.map(p => p.id).join()) return '';
+  const keys: string[] = [];
+  after.forEach((page, i) => {
+    const old = before[i];
+    if (old.blocks.map(b => b.id).join() !== page.blocks.map(b => b.id).join()) { keys.push('structural'); return; }
+    if (old.name !== page.name) keys.push(`${page.id}:name`);
+    Object.keys(page.page).forEach(key => {
+      if (JSON.stringify((old.page as any)[key]) !== JSON.stringify((page.page as any)[key])) keys.push(`${page.id}:page:${key}`);
+    });
+    page.blocks.forEach((block, j) => {
+      const previous = old.blocks[j] as any;
+      Object.keys({ ...previous, ...block }).forEach(key => {
+        if (key === 'props' || key === 'appearance') {
+          const oldFields = previous[key] || {}, fields = (block as any)[key] || {};
+          Object.keys({ ...oldFields, ...fields }).forEach(prop => {
+            if (JSON.stringify(oldFields[prop]) !== JSON.stringify(fields[prop])) keys.push(`${block.id}:${key}:${prop}`);
+          });
+        } else if (JSON.stringify(previous[key]) !== JSON.stringify((block as any)[key])) keys.push(`${block.id}:${key}`);
+      });
+    });
+  });
+  return keys.includes('structural') ? '' : keys.sort().join('|');
 }
 
 export const useEditorStore = create<EditorState>((set, get) => ({
   pages: initialPages,
   activePageId: initialPages[0].id,
   selectedId: null,
+  canUndo: false,
+  canRedo: false,
+  beginHistoryGroup: () => { if (!groupDepth++) groupRecorded = false; lastEditKey = ''; },
+  endHistoryGroup: () => { groupDepth = Math.max(0, groupDepth - 1); lastEditKey = ''; },
   recordingMotionBlockId: null,
   blocks: initialPages[0].blocks,
   page: initialPages[0].page,
@@ -553,49 +594,56 @@ export const useEditorStore = create<EditorState>((set, get) => ({
       return { ...p, blocks };
     })),
 
-  loadProject: (data) =>
-    set(() => {
-      const loaded = loadProjectData(data);
-      return { ...loaded, selectedId: null, ...syncActive(loaded) };
-    }),
-
-  clear: () =>
-    set(() => {
-      const pages = createDefaultPages();
-      return { pages, activePageId: pages[0].id, selectedId: null, blocks: pages[0].blocks, page: pages[0].page };
-    }),
-  undo: () => {
-    const previous = historyPast.pop();
-    if (!previous) return;
-    const current = clonePages(get().pages);
-    historyFuture.push(current);
+  loadProject: (data, identity) => {
+    histories.set(projectIdentity, { ...history, current: snapshot(get()) });
+    projectIdentity = identity || `data:${JSON.stringify(data)}`;
+    history = histories.get(projectIdentity) || { past: [], future: [] };
+    const loaded = history.current || { ...loadProjectData(data), selectedId: null };
     historyApplying = true;
-    set((state) => {
-      const activePageId = previous.some((page) => page.id === state.activePageId) ? state.activePageId : previous[0]?.id;
-      return { pages: previous, activePageId, selectedId: null, ...syncActive({ pages: previous, activePageId }) };
-    });
+    groupDepth = 0; lastEditKey = '';
+    set({ ...loaded, recordingMotionBlockId: null, canUndo: history.past.length > 0, canRedo: history.future.length > 0, ...syncActive(loaded) });
+    historyApplying = false;
+  },
+
+  clear: () => {
+      histories.set(projectIdentity, { ...history, current: snapshot(get()) });
+      projectIdentity = nanoid();
+      history = { past: [], future: [] };
+      groupDepth = 0; lastEditKey = '';
+      const pages = createDefaultPages();
+      historyApplying = true;
+      set({ pages, activePageId: pages[0].id, selectedId: null, recordingMotionBlockId: null, canUndo: false, canRedo: false, blocks: pages[0].blocks, page: pages[0].page });
+      historyApplying = false;
+  },
+  undo: () => {
+    const previous = history.past.pop();
+    if (!previous) return;
+    history.future.push(snapshot(get()));
+    historyApplying = true;
+    lastEditKey = ''; groupDepth = 0;
+    set({ ...previous, recordingMotionBlockId: null, canUndo: history.past.length > 0, canRedo: true, ...syncActive(previous) });
     historyApplying = false;
   },
   redo: () => {
-    const next = historyFuture.pop();
+    const next = history.future.pop();
     if (!next) return;
-    const current = clonePages(get().pages);
-    historyPast.push(current);
+    history.past.push(snapshot(get()));
     historyApplying = true;
-    set((state) => {
-      const activePageId = next.some((page) => page.id === state.activePageId) ? state.activePageId : next[0]?.id;
-      return { pages: next, activePageId, selectedId: null, ...syncActive({ pages: next, activePageId }) };
-    });
+    lastEditKey = ''; groupDepth = 0;
+    set({ ...next, recordingMotionBlockId: null, canUndo: true, canRedo: history.future.length > 0, ...syncActive(next) });
     historyApplying = false;
   },
 }));
 
-useEditorStore.subscribe((state) => {
-  if (state.pages === lastHistoryPages) return;
-  if (!historyApplying) {
-    historyPast.push(clonePages(lastHistoryPages));
-    if (historyPast.length > 100) historyPast.shift();
-    historyFuture.length = 0;
-  }
-  lastHistoryPages = state.pages;
+useEditorStore.subscribe((state, previous) => {
+  if (historyApplying || state.pages === previous.pages) return;
+  if (JSON.stringify(state.pages) === JSON.stringify(previous.pages)) return;
+  const key = editKey(previous.pages, state.pages);
+  const now = Date.now();
+  const merge = groupDepth ? groupRecorded : key && key === lastEditKey && now - lastEditTime < 650;
+  if (!merge) history.past.push(snapshot(previous));
+  if (groupDepth) groupRecorded = true;
+  history.future.length = 0;
+  lastEditKey = key; lastEditTime = now;
+  useEditorStore.setState({ canUndo: true, canRedo: false });
 });

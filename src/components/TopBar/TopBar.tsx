@@ -89,7 +89,7 @@ export default function TopBar({ onOpenStatic, viewCode, onViewCode, onPreview, 
     const result = await window.api.openProject();
     if (result.canceled) { setStatus(null); return; }
     if (!result.ok || !result.project) { setStatus(`Open failed: ${result.error || 'Invalid project'}`); return; }
-    loadProject(result.project);
+    loadProject(result.project, result.path);
     setStatus('Project loaded.');
   };
 
@@ -102,7 +102,7 @@ export default function TopBar({ onOpenStatic, viewCode, onViewCode, onPreview, 
     setStatus('Opening project...');
     const result = await window.api.openProjectPath(filePath);
     if (!result.ok || !result.project) { setStatus(`Open failed: ${result.error || 'Invalid project'}`); return; }
-    loadProject(result.project);
+    loadProject(result.project, result.path);
     setStatus('Project loaded.');
   };
 
@@ -129,6 +129,7 @@ export default function TopBar({ onOpenStatic, viewCode, onViewCode, onPreview, 
         <span className="topbar-subtitle">Website editor</span>
       </div>
       <div className="topbar-right">
+        <HistoryButtons />
         <button className="btn btn-ghost" type="button" onClick={async () => {
           if (!window.api?.openStaticSite) { setStatus('Open static site in the desktop app.'); return; }
           try {
@@ -190,4 +191,13 @@ export default function TopBar({ onOpenStatic, viewCode, onViewCode, onPreview, 
         onAIBuilder={() => { setSettingsOpen(false); setShowAI(true); }} status={status} />}
     </header>
   );
+}
+
+function HistoryButtons() {
+  const canUndo = useEditorStore(s => s.canUndo);
+  const canRedo = useEditorStore(s => s.canRedo);
+  return <div role="group" aria-label="History">
+    <button className="btn btn-ghost" type="button" disabled={!canUndo} title="Undo (Ctrl+Z)" onClick={() => useEditorStore.getState().undo()}>↶ Undo</button>
+    <button className="btn btn-ghost" type="button" disabled={!canRedo} title="Redo (Ctrl+Shift+Z)" onClick={() => useEditorStore.getState().redo()}>↷ Redo</button>
+  </div>;
 }
