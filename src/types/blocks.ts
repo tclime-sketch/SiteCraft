@@ -962,6 +962,7 @@ export type Block<T extends BlockType = BlockType> = {
   animation?: BlockAnimation;
   appearAfterMs?: number;
   visibility?: { mobile?: boolean; tablet?: boolean };
+  componentLink?: { masterId: string; instanceId: string; slotId: string };
   appearance?: WidgetAppearance;
   motion?: MotionPath;
   props: BlockPropsMap[T];

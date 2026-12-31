@@ -4,6 +4,7 @@ import type { AnyBlock, BlockType, WidgetAppearance } from '../types/blocks';
 import { pageLayout, type PageLayout } from '../editor/widgetDesign';
 import { defaultProps } from '../editor/blockRegistry';
 import { getCatalogWidget } from '../editor/widgetCatalog';
+import { defaultMeta, normalizeMeta, projectSignature, type ProjectMeta, type ComponentMaster } from '../editor/projectMeta';
 
 export type PageSettings = {
   layout: PageLayout;
@@ -83,11 +84,18 @@ export function createDefaultPages(): SitePage[] {
 }
 
 type EditorState = {
+  meta: ProjectMeta;
+  updateMeta: (patch: Partial<ProjectMeta>) => void;
+  createComponent: (name: string) => string | undefined;
+  insertComponent: (id: string) => void;
+  updateComponent: (master: ComponentMaster) => void;
+  detachComponent: (instanceId: string) => void;
+  deleteComponent: (id: string) => void;
   projectId: string;
   replaceAssetReferences: (before: string, after: string) => void;
   savedContent: string;
   dirty: boolean;
-  markSaved: (pages: SitePage[], path?: string) => void;
+  markSaved: (pages: SitePage[], path?: string, meta?: ProjectMeta) => void;
   pages: SitePage[];
   activePageId: string;
   selectedId: string | null;
@@ -300,6 +308,7 @@ function normalizeBlocks(blocks: any[]): AnyBlock[] {
       animation: typeof b?.animation === 'string' ? b.animation : undefined,
       appearAfterMs: Math.max(0, Math.min(3600000, Number(b?.appearAfterMs) || 0)),
       visibility: b?.visibility && typeof b.visibility === 'object' ? { mobile: b.visibility.mobile !== false, tablet: b.visibility.tablet !== false } : undefined,
+      componentLink: b?.componentLink,
       appearance: b?.appearance && typeof b.appearance === 'object' ? { ...b.appearance } : undefined,
       motion: b?.motion && Array.isArray(b.motion.points) ? { durationMs: Number(b.motion.durationMs) || 1000, points: b.motion.points.map((pt:any)=>({dx:Number(pt.dx)||0, dy:Number(pt.dy)||0, t:Number(pt.t)||0})) } : undefined,
       props,
@@ -354,7 +363,7 @@ function loadProjectData(raw: any): { pages: SitePage[]; activePageId: string } 
 }
 
 const initialPages = createDefaultPages();
-type Snapshot = { pages: SitePage[]; activePageId: string; selectedId: string | null; selectedIds: string[] };
+type Snapshot = { pages: SitePage[]; meta: ProjectMeta; activePageId: string; selectedId: string | null; selectedIds: string[] };
 type History = { past: Snapshot[]; future: Snapshot[]; current?: Snapshot; savedContent?: string };
 const histories = new Map<string, History>();
 let projectIdentity = nanoid();
@@ -364,10 +373,19 @@ let groupDepth = 0;
 let groupRecorded = false;
 let lastEditKey = '';
 let lastEditTime = 0;
-let blockClipboard: AnyBlock | null = null;
+let blockClipboard: AnyBlock[] | null = null;
 
-function snapshot(state: Pick<EditorState, 'pages' | 'activePageId' | 'selectedId' | 'selectedIds'>): Snapshot {
-  return JSON.parse(JSON.stringify({ pages: state.pages, activePageId: state.activePageId, selectedId: state.selectedId, selectedIds: state.selectedIds }));
+function snapshot(state: Pick<EditorState, 'pages' | 'meta' | 'activePageId' | 'selectedId' | 'selectedIds'>): Snapshot {
+  return JSON.parse(JSON.stringify({ pages: state.pages, meta: state.meta, activePageId: state.activePageId, selectedId: state.selectedId, selectedIds: state.selectedIds }));
+}
+
+function instantiate(master: ComponentMaster, instanceId: string, x: number, y: number, previous: AnyBlock[] = []): AnyBlock[] {
+  const ids = new Map(master.blocks.map(b => [b.id, previous.find(p => p.componentLink?.slotId === b.id)?.id || nanoid(10)]));
+  return master.blocks.map(source => {
+    const b = JSON.parse(JSON.stringify(source)) as AnyBlock;
+    if ((b.props as any).targetBlockId) (b.props as any).targetBlockId = ids.get((b.props as any).targetBlockId) || (b.props as any).targetBlockId;
+    return { ...b, id: ids.get(b.id)!, x: b.x + x, y: b.y + y, componentLink: { masterId: master.id, instanceId, slotId: b.id } };
+  });
 }
 
 // Coalesce only edits to the same fields of the same object. Structural
@@ -398,6 +416,55 @@ function editKey(before: SitePage[], after: SitePage[]): string {
 }
 
 export const useEditorStore = create<EditorState>((set, get) => ({
+  meta: defaultMeta(),
+  updateMeta: patch => set(state => ({ meta: { ...state.meta, ...patch } })),
+  createComponent: name => {
+    const state = get(), selected = state.blocks.filter(b => state.selectedIds.includes(b.id));
+    if (!selected.length || !name.trim()) return;
+    const x = Math.min(...selected.map(b => b.x)), y = Math.min(...selected.map(b => b.y));
+    const master: ComponentMaster = { id: nanoid(10), name: name.trim(), blocks: selected.map(b => ({ ...JSON.parse(JSON.stringify(b)), x: b.x - x, y: b.y - y, componentLink: undefined })) };
+    const instanceId = nanoid(10);
+    set({
+      meta: { ...state.meta, components: [...state.meta.components, master] },
+      ...updateActivePage(state, p => ({ ...p, blocks: p.blocks.map(b => selected.includes(b) ? { ...b, componentLink: { masterId: master.id, instanceId, slotId: b.id } } : b) })),
+    });
+    return master.id;
+  },
+  insertComponent: id => set(state => {
+    const master = state.meta.components.find(m => m.id === id);
+    if (!master) return {};
+    const blocks = instantiate(master, nanoid(10), 40, nextY(state.blocks));
+    return { ...updateActivePage(state, p => ({ ...p, blocks: [...p.blocks, ...blocks] })), selectedIds: blocks.map(b => b.id), selectedId: blocks.at(-1)?.id || null };
+  }),
+  updateComponent: master => set(state => {
+    const old = state.meta.components.find(m => m.id === master.id);
+    if (!old || !master.blocks.length) return {};
+    const pages = state.pages.map(page => {
+      const instances = new Set(page.blocks.filter(b => b.componentLink?.masterId === master.id).map(b => b.componentLink!.instanceId));
+      let blocks = [...page.blocks];
+      instances.forEach(instanceId => {
+        const previous = blocks.filter(b => b.componentLink?.instanceId === instanceId);
+        const anchor = previous[0], oldSlot = old.blocks.find(b => b.id === anchor.componentLink!.slotId);
+        const x = anchor.x - (oldSlot?.x || 0), y = anchor.y - (oldSlot?.y || 0);
+        const insertAt = blocks.indexOf(anchor);
+        blocks = blocks.filter(b => b.componentLink?.instanceId !== instanceId);
+        blocks.splice(insertAt, 0, ...instantiate(master, instanceId, x, y, previous));
+      });
+      return { ...page, blocks };
+    });
+    return { pages, meta: { ...state.meta, components: state.meta.components.map(m => m.id === master.id ? master : m) }, ...syncActive({ pages, activePageId: state.activePageId }) };
+  }),
+  detachComponent: instanceId => set(state => {
+    const pages = state.pages.map(p => ({ ...p, blocks: p.blocks.map(b => b.componentLink?.instanceId === instanceId ? { ...b, componentLink: undefined } : b) }));
+    return { pages, ...syncActive({ pages, activePageId: state.activePageId }) };
+  }),
+  deleteComponent: id => {
+    get().beginHistoryGroup();
+    const instances = new Set(get().pages.flatMap(p => p.blocks.filter(b => b.componentLink?.masterId === id).map(b => b.componentLink!.instanceId)));
+    instances.forEach(instance => get().detachComponent(instance));
+    get().updateMeta({ components: get().meta.components.filter(m => m.id !== id) });
+    get().endHistoryGroup();
+  },
   replaceAssetReferences: (before, after) => set(state => {
     const replace = (value: any): any => {
       if (typeof value === 'string') {
@@ -410,18 +477,18 @@ export const useEditorStore = create<EditorState>((set, get) => ({
       return value;
     };
     const pages = replace(state.pages) as SitePage[];
-    return { pages, ...syncActive({ pages, activePageId: state.activePageId }) };
+    return { pages, meta: replace(state.meta), ...syncActive({ pages, activePageId: state.activePageId }) };
   }),
   projectId: projectIdentity,
-  savedContent: JSON.stringify(initialPages),
+  savedContent: projectSignature(initialPages, defaultMeta()),
   dirty: false,
-  markSaved: (pages, path) => {
-    const savedContent = JSON.stringify(pages);
+  markSaved: (pages, path, meta = get().meta) => {
+    const savedContent = projectSignature(pages, meta);
     if (path && path !== projectIdentity) {
       histories.set(projectIdentity, { ...history, current: snapshot(get()), savedContent });
       projectIdentity = path;
     }
-    set({ projectId: projectIdentity, savedContent, dirty: JSON.stringify(get().pages) !== savedContent });
+    set({ projectId: projectIdentity, savedContent, dirty: projectSignature(get().pages, get().meta) !== savedContent });
   },
   pages: initialPages,
   activePageId: initialPages[0].id,
@@ -430,12 +497,15 @@ export const useEditorStore = create<EditorState>((set, get) => ({
   dragPreview: null,
   guides: [],
   setSelection: ids => set(state => {
-    const valid = [...new Set(ids)].filter(id => state.blocks.some(b => b.id === id));
+    const instances = new Set(state.blocks.filter(b => ids.includes(b.id) && b.componentLink).map(b => b.componentLink!.instanceId));
+    const valid = state.blocks.filter(b => ids.includes(b.id) || (b.componentLink && instances.has(b.componentLink.instanceId))).map(b => b.id);
     return { selectedIds: valid, selectedId: valid[valid.length - 1] || null };
   }),
   toggleSelection: id => {
-    const ids = get().selectedIds;
-    get().setSelection(ids.includes(id) ? ids.filter(item => item !== id) : [...ids, id]);
+    const state = get(), ids = state.selectedIds;
+    const link = state.blocks.find(b => b.id === id)?.componentLink;
+    const members = link ? state.blocks.filter(b => b.componentLink?.instanceId === link.instanceId).map(b => b.id) : [id];
+    state.setSelection(ids.includes(id) ? ids.filter(item => !members.includes(item)) : [...ids, ...members]);
   },
   moveSelection: (dx, dy) => set(state => {
     const selected = state.blocks.filter(b => state.selectedIds.includes(b.id));
@@ -451,10 +521,11 @@ export const useEditorStore = create<EditorState>((set, get) => ({
   duplicateSelection: () => set(state => {
     const sources = state.blocks.filter(b => state.selectedIds.includes(b.id));
     const ids = new Map(sources.map(b => [b.id, nanoid(10)]));
+    const instances = new Map(sources.filter(b => b.componentLink).map(b => [b.componentLink!.instanceId, nanoid(10)]));
     const copies = sources.map(source => {
       const b = JSON.parse(JSON.stringify(source)) as AnyBlock;
       if ((b.props as any).targetBlockId && ids.has((b.props as any).targetBlockId)) (b.props as any).targetBlockId = ids.get((b.props as any).targetBlockId);
-      return { ...b, id: ids.get(b.id)!, x: b.x + 24, y: b.y + 24 };
+      return { ...b, id: ids.get(b.id)!, x: b.x + 24, y: b.y + 24, componentLink: b.componentLink ? { ...b.componentLink, instanceId: instances.get(b.componentLink.instanceId)! } : undefined };
     });
     return { ...updateActivePage(state, p => ({ ...p, blocks: [...p.blocks, ...copies] })), selectedIds: copies.map(b => b.id), selectedId: copies.at(-1)?.id || null };
   }),
@@ -557,7 +628,7 @@ export const useEditorStore = create<EditorState>((set, get) => ({
       return { ...next, selectedId: state.selectedId === id ? null : state.selectedId };
     }),
 
-  selectBlock: (id) => set({ selectedId: id, selectedIds: id ? [id] : [] }),
+  selectBlock: (id) => get().setSelection(id ? [id] : []),
 
   updatePage: (patch) =>
     set((state) => updateActivePage(state as EditorState, (p) => ({ ...p, page: { ...p.page, ...patch } }))),
@@ -591,13 +662,14 @@ export const useEditorStore = create<EditorState>((set, get) => ({
       const src = state.pages.find((p) => p.id === id);
       if (!src) return {};
       const blockIds = new Map(src.blocks.map(b => [b.id, nanoid(10)]));
+      const instanceIds = new Map(src.blocks.filter(b => b.componentLink).map(b => [b.componentLink!.instanceId, nanoid(10)]));
       const copy: SitePage = {
         id: nanoid(10),
         name: `${src.name} copy`,
         blocks: src.blocks.map((b) => {
           const props = JSON.parse(JSON.stringify(b.props));
           if (props.targetBlockId) props.targetBlockId = blockIds.get(props.targetBlockId) || '';
-          return { ...b, id: blockIds.get(b.id)!, props };
+          return { ...b, id: blockIds.get(b.id)!, props, componentLink: b.componentLink ? { ...b.componentLink, instanceId: instanceIds.get(b.componentLink.instanceId)! } : undefined };
         }) as AnyBlock[],
         page: { ...src.page },
       };
@@ -639,7 +711,7 @@ export const useEditorStore = create<EditorState>((set, get) => ({
       const active = getActivePage(state);
       const src = active.blocks.find((b) => b.id === id);
       if (!src) return {};
-      const copy = { ...JSON.parse(JSON.stringify(src)), id: nanoid(10), x: (src.x || 0) + 24, y: (src.y || 0) + 24 } as AnyBlock;
+      const copy = { ...JSON.parse(JSON.stringify(src)), componentLink: undefined, id: nanoid(10), x: (src.x || 0) + 24, y: (src.y || 0) + 24 } as AnyBlock;
       const next = updateActivePage(state as EditorState, (p) => ({ ...p, blocks: [...p.blocks, copy] }));
       return { ...next, selectedId: copy.id };
     }),
@@ -649,23 +721,35 @@ export const useEditorStore = create<EditorState>((set, get) => ({
       const active = getActivePage(state);
       const source = active.blocks.find((block) => block.id === id);
       if (!source) return {};
-      blockClipboard = JSON.parse(JSON.stringify(source)) as AnyBlock;
-      const next = updateActivePage(state as EditorState, (p) => ({ ...p, blocks: p.blocks.filter((block) => block.id !== id) }));
-      return { ...next, selectedId: state.selectedId === id ? null : state.selectedId };
+      const sources = active.blocks.filter(b => state.selectedIds.includes(b.id) || b.id === id);
+      blockClipboard = JSON.parse(JSON.stringify(sources));
+      const next = updateActivePage(state as EditorState, (p) => ({ ...p, blocks: p.blocks.filter(b => !sources.includes(b)) }));
+      return { ...next, selectedId: null, selectedIds: [] };
     }),
 
   pasteBlock: () =>
     set((state) => {
       if (!blockClipboard) return {};
       const active = getActivePage(state);
-      const copy = {
-        ...JSON.parse(JSON.stringify(blockClipboard)),
-        id: nanoid(10),
-        x: (blockClipboard.x || 0) + 24,
-        y: (blockClipboard.y || 0) + 24,
-      } as AnyBlock;
-      const next = updateActivePage(state as EditorState, (p) => ({ ...p, blocks: [...p.blocks, copy] }));
-      return { ...next, selectedId: copy.id };
+      const ids = new Map(blockClipboard.map(b => [b.id, nanoid(10)]));
+      const instances = new Map(blockClipboard.filter(b => b.componentLink).map(b => [b.componentLink!.instanceId, nanoid(10)]));
+      const copies = blockClipboard.map(source => {
+        const b = JSON.parse(JSON.stringify(source)) as AnyBlock;
+        if ((b.props as any).targetBlockId && ids.has((b.props as any).targetBlockId)) (b.props as any).targetBlockId = ids.get((b.props as any).targetBlockId);
+        return { ...b, id: ids.get(b.id)!, x: b.x + 24, y: b.y + 24, componentLink: b.componentLink ? { ...b.componentLink, instanceId: instances.get(b.componentLink.instanceId)! } : undefined };
+      });
+      let pasted: AnyBlock[] = copies;
+      for (const instanceId of new Set(copies.filter(b=>b.componentLink).map(b=>b.componentLink!.instanceId))) {
+        const members = pasted.filter(b=>b.componentLink?.instanceId===instanceId);
+        const master = state.meta.components.find(m=>m.id===members[0].componentLink!.masterId);
+        if (!master) { pasted = pasted.map(b=>b.componentLink?.instanceId===instanceId?{...b,componentLink:undefined}:b); continue; }
+        const anchor = members[0], slot = master.blocks.find(b=>b.id===anchor.componentLink!.slotId);
+        const index = pasted.indexOf(anchor);
+        pasted = pasted.filter(b=>b.componentLink?.instanceId!==instanceId);
+        pasted.splice(index,0,...instantiate(master,instanceId,anchor.x-(slot?.x||0),anchor.y-(slot?.y||0),members));
+      }
+      const next = updateActivePage(state as EditorState, (p) => ({ ...p, blocks: [...p.blocks, ...pasted] }));
+      return { ...next, selectedId: pasted.at(-1)?.id || null, selectedIds: pasted.map(b => b.id) };
     }),
 
   bringBlockForward: (id) =>
@@ -692,11 +776,11 @@ export const useEditorStore = create<EditorState>((set, get) => ({
     histories.set(projectIdentity, { ...history, current: snapshot(get()), savedContent: get().savedContent });
     projectIdentity = identity || `data:${JSON.stringify(data)}`;
     history = histories.get(projectIdentity) || { past: [], future: [] };
-    const loaded = history.current || { ...loadProjectData(data), selectedId: null, selectedIds: [] };
-    const savedContent = history.savedContent ?? JSON.stringify(loaded.pages);
+    const loaded = history.current || { ...loadProjectData(data), meta: normalizeMeta(unwrapProjectData(data)?.meta), selectedId: null, selectedIds: [] };
+    const savedContent = history.savedContent ?? projectSignature(loaded.pages, loaded.meta);
     historyApplying = true;
     groupDepth = 0; lastEditKey = '';
-    set({ ...loaded, projectId: projectIdentity, savedContent, dirty: JSON.stringify(loaded.pages) !== savedContent, recordingMotionBlockId: null, canUndo: history.past.length > 0, canRedo: history.future.length > 0, ...syncActive(loaded) });
+    set({ ...loaded, projectId: projectIdentity, savedContent, dirty: projectSignature(loaded.pages, loaded.meta) !== savedContent, recordingMotionBlockId: null, canUndo: history.past.length > 0, canRedo: history.future.length > 0, ...syncActive(loaded) });
     historyApplying = false;
   },
 
@@ -707,7 +791,8 @@ export const useEditorStore = create<EditorState>((set, get) => ({
       groupDepth = 0; lastEditKey = '';
       const pages = createDefaultPages();
       historyApplying = true;
-      set({ pages, projectId: projectIdentity, savedContent: JSON.stringify(pages), dirty: false, activePageId: pages[0].id, selectedId: null, recordingMotionBlockId: null, canUndo: false, canRedo: false, blocks: pages[0].blocks, page: pages[0].page });
+      const meta = defaultMeta();
+      set({ pages, meta, projectId: projectIdentity, savedContent: projectSignature(pages, meta), dirty: false, activePageId: pages[0].id, selectedId: null, recordingMotionBlockId: null, canUndo: false, canRedo: false, blocks: pages[0].blocks, page: pages[0].page });
       historyApplying = false;
   },
   undo: () => {
@@ -735,13 +820,13 @@ useEditorStore.subscribe((state, previous) => {
   if (state.selectedId !== previous.selectedId && !state.selectedIds.includes(state.selectedId || '')) {
     useEditorStore.setState({ selectedIds: state.selectedId ? [state.selectedId] : [] });
   } else if (valid.length !== state.selectedIds.length) useEditorStore.setState({ selectedIds: valid });
-  if (state.pages !== previous.pages) {
-    const dirty = JSON.stringify(state.pages) !== state.savedContent;
+  if (state.pages !== previous.pages || state.meta !== previous.meta) {
+    const dirty = projectSignature(state.pages, state.meta) !== state.savedContent;
     if (state.dirty !== dirty) useEditorStore.setState({ dirty });
   }
-  if (historyApplying || state.pages === previous.pages) return;
-  if (JSON.stringify(state.pages) === JSON.stringify(previous.pages)) return;
-  const key = editKey(previous.pages, state.pages);
+  if (historyApplying || (state.pages === previous.pages && state.meta === previous.meta)) return;
+  if (projectSignature(state.pages, state.meta) === projectSignature(previous.pages, previous.meta)) return;
+  const key = state.meta !== previous.meta ? '' : editKey(previous.pages, state.pages);
   const now = Date.now();
   const merge = groupDepth ? groupRecorded : key && key === lastEditKey && now - lastEditTime < 650;
   if (!merge) history.past.push(snapshot(previous));

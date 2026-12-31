@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { collectAssetFileNames } from '../../editor/serialize';
+import { collectProjectAssets } from '../../editor/serialize';
 import { useEditorStore } from '../../store/editorStore';
 
 export default function AssetManager({ onClose }: { onClose: () => void }) {
@@ -8,7 +8,8 @@ export default function AssetManager({ onClose }: { onClose: () => void }) {
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
   const pages = useEditorStore(s => s.pages);
-  const used = new Set(collectAssetFileNames(pages).map(a => a.fileName));
+  const meta = useEditorStore(s => s.meta);
+  const used = new Set(collectProjectAssets(pages, meta).map(a => a.fileName));
   const refresh = async () => { try { setAssets(await window.api.listAssets()); } catch (e) { setError(String(e)); } };
   useEffect(() => { ref.current?.showModal(); void refresh(); }, []);
   async function change(action: 'rename' | 'replace' | 'delete', name: string) {

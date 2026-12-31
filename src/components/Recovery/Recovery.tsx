@@ -1,9 +1,10 @@
 import { useEffect, useRef, useState } from 'react';
 import { useEditorStore } from '../../store/editorStore';
+import { projectSignature, type ProjectMeta } from '../../editor/projectMeta';
 
 const KEY = 'sitecraft-recovery-v1';
 let offered = false;
-type Draft = { id: string; savedContent: string; at: string; project: { version: number; pages: any[]; activePageId: string } };
+type Draft = { id: string; savedContent: string; at: string; project: { version: number; pages: any[]; activePageId: string; meta?: ProjectMeta } };
 
 function readDrafts(): Draft[] {
   const data = JSON.parse(localStorage.getItem(KEY) || '[]');
@@ -34,19 +35,19 @@ export default function Recovery() {
         const state = useEditorStore.getState();
         const drafts = readDrafts().filter(d => d.id !== state.projectId);
         if (state.dirty) drafts.push({ id: state.projectId, at: new Date().toISOString(), savedContent: state.savedContent,
-          project: { version: 2, pages: state.pages, activePageId: state.activePageId } });
+          project: { version: 2, pages: state.pages, meta: state.meta, activePageId: state.activePageId } });
         localStorage.setItem(KEY, JSON.stringify(drafts));
         setStatus(state.dirty ? 'Saved locally' : 'Saved');
       } catch { setStatus('Autosave failed — save a project file now.'); }
     };
     const unsubscribe = useEditorStore.subscribe((state, previous) => {
-      if (state.pages === previous.pages && state.projectId === previous.projectId && state.savedContent === previous.savedContent) return;
+      if (state.pages === previous.pages && state.meta === previous.meta && state.projectId === previous.projectId && state.savedContent === previous.savedContent) return;
       if (state.projectId !== previous.projectId) {
         try {
           const drafts = readDrafts().filter(d => d.id !== previous.projectId);
-          if (previous.dirty && JSON.stringify(previous.pages) !== state.savedContent) drafts.push({
+          if (previous.dirty && projectSignature(previous.pages, previous.meta) !== state.savedContent) drafts.push({
             id: previous.projectId, at: new Date().toISOString(), savedContent: previous.savedContent,
-            project: { version: 2, pages: previous.pages, activePageId: previous.activePageId },
+            project: { version: 2, pages: previous.pages, meta: previous.meta, activePageId: previous.activePageId },
           });
           localStorage.setItem(KEY, JSON.stringify(drafts));
         } catch { setStatus('Autosave failed — save a project file now.'); }
@@ -68,7 +69,8 @@ export default function Recovery() {
     try {
       if (recover) {
         useEditorStore.getState().loadProject(draft.project, draft.id);
-        useEditorStore.setState({ savedContent: draft.savedContent, dirty: JSON.stringify(useEditorStore.getState().pages) !== draft.savedContent });
+        const state = useEditorStore.getState();
+        useEditorStore.setState({ savedContent: draft.savedContent, dirty: projectSignature(state.pages, state.meta) !== draft.savedContent });
       } else localStorage.setItem(KEY, JSON.stringify(readDrafts().filter(d => d.id !== draft.id)));
       setPending(rest);
     } catch { setStatus('Recovery storage failed — draft kept.'); }

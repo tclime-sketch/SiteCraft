@@ -1445,6 +1445,19 @@ export function serializeSite(pages: SitePageLike[]): { css: string; pages: { fi
   return { css, pages: htmlPages };
 }
 
+export function collectProjectAssets(pages: any[], meta: any): { fileName: string }[] {
+  const found = new Set(collectAssetFileNames([...pages, { blocks: meta?.components?.flatMap((m: any) => m.blocks) || [], page: {} }]).map(a => a.fileName));
+  const visit = (value: any, key = '') => {
+    if (typeof value === 'string') {
+      if (/FileName$|^fileName$/.test(key) && value) found.add(value);
+      if (/^asset:\/\//.test(value)) found.add(decodeURIComponent(value.replace(/^asset:\/\/\/?/, '')));
+    } else if (Array.isArray(value)) value.forEach(item => visit(item, key));
+    else if (value && typeof value === 'object') Object.entries(value).forEach(([k, v]) => visit(v, k));
+  };
+  visit(meta);
+  return [...found].map(fileName => ({ fileName }));
+}
+
 export function collectAssetFileNames(input: any, pageMaybe?: any): { fileName: string }[] {
   const names = new Set<string>();
 

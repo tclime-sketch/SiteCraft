@@ -5,6 +5,7 @@ import WidgetItem from './WidgetItem';
 import type { BlockType } from '../../types/blocks';
 import { AUDIO_WIDGETS } from '../../editor/richWidgets';
 import Icon from '../UI/Icon';
+import ComponentLibrary, { ComponentEditorHost } from '../Components/ComponentLibrary';
 
 type Group = {
   id: string;
@@ -89,6 +90,7 @@ export default function Sidebar() {
       </div>
 
       <div className="sidebar-groups">
+        <button className={`sidebar-group-header ${activeGroup === 'components' ? 'is-active' : ''}`} onClick={() => { setQ(''); setActiveGroup('components'); }}><Icon name="layers" />Components</button>
         {GROUPS.map((group) => {
           const hasAny = (group.items.some((type)=>{ const w=getWidget(type); const query=q.trim().toLowerCase(); return !query || (w && (w.label.toLowerCase().includes(query) || w.type.toLowerCase().includes(query) || (w.description||'').toLowerCase().includes(query))); })) || (group.children||[]).some((c)=>c.items.some((type)=>{ const w=getWidget(type); const query=q.trim().toLowerCase(); return !query || (w && (w.label.toLowerCase().includes(query) || w.type.toLowerCase().includes(query) || (w.description||'').toLowerCase().includes(query))); }));
           if (!hasAny) return null;
@@ -108,6 +110,7 @@ export default function Sidebar() {
       </div>
 
       <div className="sidebar-widgets">
+        {activeGroup === 'components' && !q.trim() && <ComponentLibrary />}
         {q.trim() ? (
           renderItems(GROUPS.flatMap((group) => [...group.items, ...(group.children || []).flatMap((child) => child.items)]))
         ) : (
@@ -135,6 +138,7 @@ export default function Sidebar() {
           </>
         )}
       </div>
+      <ComponentEditorHost />
     </aside>
   );
 }

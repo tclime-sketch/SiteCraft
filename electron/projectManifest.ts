@@ -5,6 +5,18 @@ export function validateProject(project: any): any {
   if (!object(project)) throw new Error('Invalid project: expected a JSON object.');
   if (project.version !== undefined && ![1, 2].includes(project.version)) throw new Error('Unsupported project version.');
   const pages = Array.isArray(project.pages) ? project.pages : Array.isArray(project.blocks) ? [project] : null;
+  if (project.meta !== undefined) {
+    if (!object(project.meta)) throw new Error('Invalid project metadata.');
+    if (project.meta.components !== undefined) {
+      if (!Array.isArray(project.meta.components) || project.meta.components.length > 500) throw new Error('Invalid component library.');
+      const ids = new Set<string>();
+      for (const component of project.meta.components) {
+        if (!object(component) || typeof component.id !== 'string' || ids.has(component.id) || typeof component.name !== 'string' || !component.name.trim() || !Array.isArray(component.blocks) || !component.blocks.length) throw new Error('Invalid component master.');
+        ids.add(component.id);
+        validateProject({ blocks: component.blocks });
+      }
+    }
+  }
   if (!pages || !pages.length || pages.length > 200) throw new Error('Invalid project: expected 1–200 pages or a legacy blocks array.');
   const pageIds = new Set<string>(), blockIds = new Set<string>();
   for (const [index, page] of pages.entries()) {

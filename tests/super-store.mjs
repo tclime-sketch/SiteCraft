@@ -1,0 +1,36 @@
+import { createServer } from 'vite';
+import assert from 'node:assert/strict';
+const server = await createServer({ server: { hmr: false, watch: null } });
+try {
+  const { useEditorStore: store } = await server.ssrLoadModule('/src/store/editorStore.ts');
+  const s = () => store.getState();
+  s().clear();
+  s().addBlock('text'); const a = s().selectedId;
+  s().addBlock('button'); const b = s().selectedId;
+  s().setSelection([a, b]);
+  const masterId = s().createComponent('CTA');
+  s().insertComponent(masterId);
+  assert.equal(s().blocks.length, 4);
+  const master = JSON.parse(JSON.stringify(s().meta.components[0]));
+  master.blocks[0].props.text = 'Shared text';
+  s().updateComponent(master);
+  assert.equal(s().blocks.filter(b => b.type === 'text' && b.props.text === 'Shared text').length, 2);
+  s().undo();
+  assert.equal(s().blocks.filter(b => b.props.text === 'Shared text').length, 0);
+  s().redo();
+  const detached = s().blocks[0].componentLink.instanceId;
+  s().detachComponent(detached);
+  master.blocks[0].props.text = 'Updated again';
+  s().updateComponent(master);
+  assert.equal(s().blocks[0].props.text, 'Shared text');
+  assert.equal(s().blocks[2].props.text, 'Updated again');
+  const project = { version: 2, pages: s().pages, activePageId: s().activePageId, meta: s().meta };
+  s().loadProject(project, 'round-trip');
+  assert.equal(s().meta.components.length, 1);
+  s().selectBlock(s().blocks[2].id);
+  assert.equal(s().selectedIds.length, 2, 'linked instance selects as a group');
+  s().duplicateSelection();
+  const links = s().blocks.filter(b => b.componentLink).map(b => b.componentLink.instanceId);
+  assert.equal(new Set(links).size, 2, 'duplicate has an independent instance identity');
+  console.log('PASS: component master updates, detach, history, persistence and independent instances');
+} finally { await server.close(); }

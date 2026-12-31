@@ -1354,6 +1354,16 @@ export default function PropertiesPanel() {
   const sendBlockBackward = useEditorStore((s) => s.sendBlockBackward);
   const block = blocks.find((b) => b.id === selectedId) || null;
   const widget = block ? getCatalogWidget(block.type) : undefined;
+  if (block?.componentLink) return <aside className="properties"><div className="properties-body">
+    <h2>Linked component instance</h2>
+    <p>Edit the master to update its content and appearance everywhere, or detach to edit these widgets independently.</p>
+    <button className="btn btn-primary" onClick={() => {
+      window.dispatchEvent(new CustomEvent('sitecraft:component-edit', { detail: block.componentLink!.masterId }));
+    }}>Edit component master</button>
+    <button className="btn btn-ghost" onClick={() => useEditorStore.getState().detachComponent(block.componentLink!.instanceId)}>Detach instance</button>
+    <button className="btn btn-ghost" onClick={() => useEditorStore.getState().duplicateSelection()}>Duplicate instance</button>
+    <button className="btn btn-danger" onClick={() => useEditorStore.getState().removeSelection()}>Delete instance</button>
+  </div></aside>;
 
   return (
     <aside className="properties">

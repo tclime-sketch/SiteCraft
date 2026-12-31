@@ -1,6 +1,6 @@
 import { useState, useRef, useEffect } from 'react';
 import { useEditorStore, pageFileName } from '../../store/editorStore';
-import { serializeSite, collectAssetFileNames } from '../../editor/serialize';
+import { serializeSite, collectProjectAssets } from '../../editor/serialize';
 import AIBuilderModal from '../AI/AIBuilderModal';
 import SettingsPage from '../Settings/SettingsPage';
 import Icon from '../UI/Icon';
@@ -25,6 +25,7 @@ type Props = {
 
 export default function TopBar({ onOpenStatic, viewCode, onViewCode, onPreview, theme, onToggleTheme, zoom, onZoomChange, livePreviewVisible, onLivePreviewChange, onResetPreviewPosition }: Props) {
   const pages = useEditorStore((s) => s.pages);
+  const meta = useEditorStore(s => s.meta);
   const activePageId = useEditorStore((s) => s.activePageId);
   const clear = useEditorStore((s) => s.clear);
   const loadProject = useEditorStore((s) => s.loadProject);
@@ -78,13 +79,13 @@ export default function TopBar({ onOpenStatic, viewCode, onViewCode, onPreview, 
 
   const handleSaveProject = async () => {
     if (!window.api?.saveProject) { setStatus('Save is available in the desktop app.'); return; }
-    const project = { version: 2, pages, activePageId };
-    const assets = collectAssetFileNames(pages);
+    const project = { version: 2, pages, activePageId, meta };
+    const assets = collectProjectAssets(pages, meta);
     setStatus('Saving project...');
     const result = await window.api.saveProject({ project, assets });
     if (result.canceled) { setStatus(null); return; }
     if (!result.ok) { setStatus(`Save failed: ${result.error || 'Unknown error'}`); return; }
-    useEditorStore.getState().markSaved(pages, result.path);
+    useEditorStore.getState().markSaved(pages, result.path, meta);
     setStatus('Project saved.');
   };
 
@@ -126,7 +127,7 @@ export default function TopBar({ onOpenStatic, viewCode, onViewCode, onPreview, 
     if (warnings.length && !confirm(`${warnings.join('\n')}\n\nContinue exporting?`)) return;
     const { css, pages: allHtml } = serializeSite(pages);
     const htmlPages = allHtml.filter((_, i) => chosen.some(p => p.id === pages[i].id));
-    const assets = collectAssetFileNames(chosen);
+    const assets = collectProjectAssets(chosen, meta);
     if (window.api.listAssets) {
       try {
         const library = await window.api.listAssets();
@@ -136,7 +137,7 @@ export default function TopBar({ onOpenStatic, viewCode, onViewCode, onPreview, 
     }
     setStatus('Exporting...');
     const result = await window.api.exportSite({ format, css, assets, pages: htmlPages,
-      project: { version: 2, pages: chosen, activePageId: chosen.some(p => p.id === activePageId) ? activePageId : chosen[0].id },
+      project: { version: 2, pages: chosen, meta, activePageId: chosen.some(p => p.id === activePageId) ? activePageId : chosen[0].id },
       options: { compressImages, minify } });
     if (result.canceled) { setStatus(null); return; }
     if (!result.ok) { setStatus(`Export failed: ${result.error || 'Unknown error'}`); return; }
