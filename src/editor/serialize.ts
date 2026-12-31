@@ -692,7 +692,7 @@ function renderPlacedBlock(block: AnyBlock): string {
   const delay = Math.max(0, Math.min(3600000, Number(block.appearAfterMs) || 0));
   const inner = renderWidgetContent(block);
   const visibility = `${block.visibility?.mobile === false ? ' sb-hide-mobile' : ''}${block.visibility?.tablet === false ? ' sb-hide-tablet' : ''}`;
-  return `<div class="sb-placed sc-widget-root${anim}${visibility}${delay ? ' sb-waiting' : ''}" data-widget="${escapeAttr(block.type)}" data-block-id="${escapeAttr(block.id)}" data-appear-after="${delay}" style="${escapeAttr(style + foundationCss(block))}"${motionAttr}>${inner}</div>`;
+  return `<div class="sb-placed sc-widget-root${anim}${visibility}${delay ? ' sb-waiting' : ''}" id="${escapeAttr(block.id)}" data-widget="${escapeAttr(block.type)}" data-block-id="${escapeAttr(block.id)}" data-appear-after="${delay}" style="${escapeAttr(style + foundationCss(block))}"${motionAttr}>${inner}</div>`;
 }
 
 function renderWidgetContent(block: AnyBlock): string {
@@ -753,10 +753,13 @@ function pageFileName(page: SitePageLike, index: number, all: SitePageLike[]): s
 }
 
 function resolvePageLinks(html: string, all: SitePageLike[]): string {
-  return html.replace(/<a\b[^>]*\bhref="page:([^"]*)"[^>]*>/g, (tag, id) => {
+  return html.replace(/<a\b[^>]*\bhref="page:([^"]*)"[^>]*>/g, (tag, destination) => {
+    const hashIndex=destination.indexOf('#');
+    const id=hashIndex<0?destination:destination.slice(0,hashIndex);
+    const hash=hashIndex<0?'':destination.slice(hashIndex);
     const idx = id ? all.findIndex((p) => p.id === id) : 0;
-    const href = idx < 0 ? '#' : pageFileName(all[idx], idx, all);
-    return tag.replace(/href="page:[^"]*"/, `href="${href}"`).replace(/\s+target="[^"]*"/g, '');
+    const href = idx < 0 ? '#' : pageFileName(all[idx], idx, all)+hash;
+    return tag.replace(/href="page:[^"]*"/, () => `href="${href}"`).replace(/\s+target="[^"]*"/g, '');
   });
 }
 

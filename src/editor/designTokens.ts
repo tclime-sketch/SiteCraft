@@ -36,7 +36,9 @@ export const tokenRules = `
 .sc-token-theme.sb-page,.sc-token-theme .sb-canvas{background-color:var(--sc-background)!important;color:var(--sc-text)}
 .sc-token-theme .sb-canvas{max-width:var(--sc-max-width);margin-inline:auto}
 .sc-token-theme .sc-widget-root{--sw-font:var(--sc-font);--sw-ink:var(--sc-text)!important;--sw-paper:var(--sc-surface)!important;--sw-accent:var(--sc-primary)!important;--sw-on-accent:var(--sc-on-primary)!important;font-family:var(--sc-font)}
-.sc-token-theme :is(.sw-button:not(.secondary),.sb-button,.sb-contact-btn,.sb-gen-btn,.rich-button){background:var(--sc-primary)!important;color:var(--sc-on-primary)!important}
+.sc-token-theme :is(.sw-button:not(.secondary),.sb-button,.sb-contact-btn,.sb-gen-btn,.rich-button,.sb-hero-btn,.sb-card-button,.sb-cta-btn,.sb-pricing-btn){background:var(--sc-primary)!important;color:var(--sc-on-primary)!important}
+.sc-token-theme :is(.sb-split-title,.sb-split-p,.sb-card-title,.sb-card-text,.sb-callout-title,.sb-callout-text,.sb-timeline-title,.sb-timeline-text,.sb-faq-q,.sb-faq-a){color:var(--sc-text)!important}
+.sc-token-theme :is(.sb-faq-item,.sb-timeline-body){background-color:var(--sc-surface)}
 .sc-token-theme h1,.sc-token-theme h2,.sc-token-theme h3{font-family:var(--sc-heading-font)}
 .sc-token-theme .widget-skin{box-shadow:var(--sc-shadow);padding:var(--sc-spacing);border-radius:var(--sc-radius)}
 `;

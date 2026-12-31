@@ -5,14 +5,20 @@ import { THEMES } from './starters';
 import { defaultPageSettings } from '../store/editorStore';
 import { widgetArtwork } from './widgetFoundation';
 import type { AnyBlock, BlockType } from '../types/blocks';
+import { SITE_SEEDS, type SiteSeed } from './siteCatalogue';
+import { seedComposition, siteArtwork, type SiteComposition } from './siteCompositions';
 
 type Section = { title: string; text: string };
-type SiteDefinition = {
+export type SiteDefinition = {
   id: string; name: string; category: string; theme: string; layout: 'stack'|'grid2'|'grid3'|'feature';
   tagline: string; intro: string; action: string; detailPage: string; detailIntro: string;
   sections: Section[]; details: Section[]; about: string; contact: string;
+  composition?: SiteComposition;
+  family?: SiteSeed['family'];
+  motif?: string;
+  artworkOffset?: number;
 };
-export const PREMADE_SITES: SiteDefinition[] = [
+const ORIGINAL_SITES: SiteDefinition[] = [
   {
     id:'juniper',name:'Juniper & Rye',category:'Café & bakery',theme:'Terracotta',layout:'grid2',
     tagline:'A slower start to a better day.',
@@ -75,10 +81,47 @@ export const PREMADE_SITES: SiteDefinition[] = [
   },
 ];
 
+function siteFromSeed(seed: SiteSeed,index:number): SiteDefinition {
+  const composition=seedComposition(seed,index);
+  const sections=seed.offerings.map(value=>{
+    const [title,text]=value.split('|');
+    return {title,text};
+  });
+  const detailNames:Record<SiteSeed['family'],string>={business:'Services',creative:'Work',hospitality:'Discover',shop:'Collection',learning:'Programme',events:'Programme',community:'Take part',outdoors:'Explore',technology:'What we do',editorial:'Journal',special:'Discover'};
+  const context:Record<SiteSeed['family'],string[]>={
+    business:['Begin with the situation you want to understand and the decisions ahead. A short, specific brief is a useful starting point.','A considered process makes scope, responsibilities and expectations visible from the beginning.','The next conversation should leave everyone with a clear view of what is understood and what still needs exploring.'],
+    creative:['The first step is looking closely: at the subject, the setting and the purpose of the work.','Material, proportion and presentation work best when each decision supports the same underlying idea.','The finished piece is part of a larger story. Context helps a viewer understand the choices behind it.'],
+    hospitality:['A welcoming experience begins before arrival, with information that is easy to understand and useful to keep nearby.','Seasonality and local context offer a reason to return, while familiar details help people feel at ease.','For a real visit, confirm current availability, dietary or access needs and arrangements with the venue.'],
+    shop:['Consider where an object will live, how often it will be used and which details matter in everyday life.','Clear descriptions of materials, dimensions and care are more useful than exaggerated promises.','This demonstration is a catalogue only. It does not accept orders or payments, and no stock availability is implied.'],
+    learning:['A useful session starts with a clear question and an understanding of what participants already know.','Trying something small creates a shared reference point for discussion, adjustment and another attempt.','Everyone arrives with a different context. Real sessions should explain participation, access and the support available.'],
+    events:['A good programme makes the shape of the day understandable without filling every moment with activity.','Participation is easier when visitors know what to expect, what to bring and where they can ask a question.','This is a fictional event concept: no dates, tickets, venue access or attendance are being offered.'],
+    community:['A shared activity works best when the purpose, expectations and different ways to participate are clear.','Good information makes room for experience, questions and the perspectives that have not yet been heard.','This demo does not represent an active organisation. Any real participation or collection of personal information needs an accountable local contact.'],
+    outdoors:['A useful description explains the setting without promising that conditions will remain the same.','Weather, access, individual ability and local rules can change a plan. Check current, qualified local information.','These pages are a fictional editorial concept, not navigational instructions, safety guidance or an offer of guided activities.'],
+    technology:['Start with the task and the person doing it. A clear problem statement gives the discussion a useful boundary.','A modest example can reveal assumptions and trade-offs more clearly than a broad list of features.','This site describes a fictional concept. It provides no live accounts, infrastructure, integrations or service guarantees.'],
+    editorial:['Begin with one detail worth noticing. Describe it carefully before asking what larger question it opens.','A clear distinction between observation and interpretation helps a reader follow the path of a thought.','A thoughtful piece can end with a better question rather than pretending to settle every part of a subject.'],
+    special:['An introduction should make the options and the next conversation easy to understand.','The useful details are often personal: preferences, context and the way an offering fits into everyday life.','This fictional demo has no connected bookings or services. Replace operational information with verified details before publishing.'],
+  };
+  const theme=THEMES.find(t=>t.name===seed.theme)!;
+  return {
+    id:seed.id,name:seed.name,category:seed.category,theme:seed.theme,layout:composition.layout as SiteDefinition['layout'],
+    tagline:seed.tagline,intro:seed.intro,action:seed.family==='technology'?'See what we do':seed.family==='community'?'Find out how to take part':detailNames[seed.family]==='Discover'?'Discover more':`Explore our ${detailNames[seed.family].toLowerCase()}`,detailPage:detailNames[seed.family],
+    detailIntro:`${seed.name} brings together ${sections.map(s=>s.title.toLowerCase()).join(', ')}. ${seed.story}`,
+    sections,details:sections.map((s,i)=>({title:s.title,text:`${s.text}\n\n${context[seed.family][i]}\n\n${seed.story}`})),
+    about:`${seed.intro} ${seed.story}\n\n${seed.name} is a fictional demonstration brand. The words and illustrations are original demo material, not client endorsements or claims of an operating service.`,
+    contact:`Interested in the ideas behind ${seed.name}? This site is a fictional demonstration, so there is no active business contact, booking desk or customer account. To use it for your own work, publish your verified contact details and explain how you handle enquiries.${['learning','outdoors'].includes(seed.family)?' Consult qualified professionals for any real health, instruction or safety needs.':''}`,
+    composition,family:seed.family,motif:seed.family==='technology'?'technical':seed.family==='shop'?'product':['community','learning'].includes(seed.family)?'botanical':seed.family==='editorial'?'editorial':seed.family==='creative'||theme.mode==='dark'?'geometric':'landscape',artworkOffset:index,
+  };
+}
+export const PREMADE_SITES: SiteDefinition[]=[...ORIGINAL_SITES,...SITE_SEEDS.map(siteFromSeed)];
+export function compositionLabel(site:SiteDefinition) {
+  return site.composition?.label||({stack:'Editorial column',grid2:'Two-column story',grid3:'Three-column catalogue',feature:'Hero & feature cards'} as const)[site.layout];
+}
+
 export function premadeProject(id: string) {
   const site=PREMADE_SITES.find(s=>s.id===id);
   if(!site)throw new Error('Unknown premade site.');
   const theme=THEMES.find(t=>t.name===site.theme)!;
+  const artwork=(index:number)=>site.composition?siteArtwork(theme.tokens,index+(site.artworkOffset||0),site.motif||'landscape'):widgetArtwork(site.id==='atlas'?'screen':site.id==='morrow'?'product':'landscape',index);
   const meta=defaultMeta(), mode=theme.mode||'light';
   meta.design={...meta.design,enabled:true,active:mode,[mode]:{...theme.tokens}};
   meta.seo={...meta.seo,title:site.name,description:site.intro};
@@ -92,24 +135,55 @@ export function premadeProject(id: string) {
   const title=(text:string)=>block('heading',{text,level:1,color:theme.tokens.text},true);
   const text=(value:string)=>block('text',{text:value,fontSize:18,color:theme.tokens.text},true);
   const card=(section:Section,index:number,link=true)=>block('card',{
-    title:section.title,text:section.text,imageSrc:widgetArtwork(site.id==='atlas'?'screen':site.id==='morrow'?'product':'landscape',index),
+    title:section.title,text:section.text,imageSrc:artwork(index),
     imageAlt:`Decorative illustration for ${section.title}`,imageFileName:'',
     buttonLabel:link?'Read more':'',buttonUrl:`page:${ids.detail}`,url:`page:${ids.detail}`,
   });
   const page=(id:string,name:string,blocks:AnyBlock[],layout:'stack'|'grid2'|'grid3'|'feature'='stack')=>({
     id,name,blocks,page:{...defaultPageSettings,layout,layoutGap:24,layoutPadding:28,seoTitle:`${name==='Home'?site.name:name+' | '+site.name}`},
   });
+  const intro=()=>text(site.intro);
+  const picture=(index:number)=>block('image',{src:artwork(index),fileName:'',alt:`Original ${site.name} decorative illustration`},true);
+  const sectionHeading=(value:string)=>block('heading',{text:value,level:2},true);
+  const hero=()=>{
+    switch(site.composition?.hero){
+      case 'type':return [title(site.tagline),intro(),block('button',{text:site.action,label:site.action,url:`page:${ids.detail}`,bgColor:theme.tokens.primary,textColor:theme.tokens.text},true)];
+      case 'image':return [picture(0),title(site.tagline),intro()];
+      case 'split':return [block('splitSection',{title:site.tagline,text:site.intro,subtitle:site.name,imageSrc:artwork(0),imageFileName:'',imageAlt:`${site.name} decorative illustration`,buttonLabel:site.action,buttonUrl:`page:${ids.detail}`},true)];
+      default:return [block('hero',{title:site.tagline,subtitle:site.intro,text:site.intro,buttonLabel:site.action,buttonUrl:`page:${ids.detail}`,imageSrc:artwork(0),imageAlt:'Decorative illustration'},true)];
+    }
+  };
+  const sectionModules=()=>{
+    if(!site.composition)return [...site.sections.map((s,i)=>card(s,i)),text(site.about),block('ctaBanner',{title:'Get to know '+site.name,text:'Discover the story behind this demo website.',buttonLabel:'About us',buttonUrl:`page:${ids.about}`},true)];
+    return site.composition.sections.flatMap((kind):AnyBlock[]=>{
+      switch(kind){
+        case 'intro':return [sectionHeading(site.detailPage),intro()];
+        case 'cards':return site.sections.map((s,i)=>card(s,i));
+        case 'feature':return [block('splitSection',{title:site.sections[0].title,text:site.sections[0].text,imageSrc:artwork(3),imageFileName:'',imageAlt:'Original thematic illustration',buttonLabel:'Read the story',buttonUrl:`page:${ids.about}`},true)];
+        case 'gallery':return [sectionHeading('A closer look'),block('gallery',{columns:3,images:[0,1,2].map(i=>({src:artwork(i+2),fileName:'',alt:`${site.name} illustrative study ${i+1}`}))},true)];
+        case 'steps':return [sectionHeading('A considered approach'),block('timeline',{title:'From curiosity to a clearer idea',items:site.sections.map((s,i)=>({title:`0${i+1} · ${s.title}`,text:s.text,date:['Explore','Consider','Continue'][i]}))},true)];
+        case 'faq':return [sectionHeading('Before you begin'),block('faq',{items:[{q:`What is ${site.name}?`,a:site.about},{q:'Can I book or purchase through this site?',a:'No. This is a fictional demonstration with no connected service, checkout or booking system.'},{q:'Can I adapt this website?',a:'Yes. Edit the widgets, replace the demonstration brand and verify your own operational details before publishing.'}]},true)];
+        case 'statement':return [block('callout',{title:'Our point of view',text:site.about.split('\n\n')[0],bgColor:theme.tokens.surface,textColor:theme.tokens.text,buttonLabel:'About '+site.name,buttonUrl:`page:${ids.about}`},true)];
+        case 'index':return [sectionHeading('Explore the details'),block('navLinks',{autoPages:false,items:site.sections.map((s,i)=>({label:s.title,url:`page:${ids.detail}#section-${i+1}`})),align:'left'},true)];
+        case 'spotlight':return [block('spotlightCard',{title:site.name,subtitle:site.category,text:site.intro,buttonLabel:'Meet the idea',buttonUrl:`page:${ids.about}`,bgColor:theme.tokens.surface,textColor:theme.tokens.text,accentColor:theme.tokens.primary},true)];
+      }
+    });
+  };
+  const details=site.details.flatMap((s,i)=>{
+    const heading=block('heading',{text:s.title,level:2},true);
+    heading.id=`section-${i+1}`;
+    if(site.family==='shop')return [heading,card(s,i,false)];
+    return [heading,...(site.composition?.hero==='image'?[picture(i+1)]:[]),text(s.text)];
+  });
   return {version:2,meta,activePageId:ids.home,pages:[
     page(ids.home,'Home',[
-      nav(),block('hero',{title:site.tagline,subtitle:site.intro,text:site.intro,buttonLabel:site.action,buttonUrl:`page:${ids.detail}`,imageSrc:widgetArtwork('landscape',0),imageAlt:'Decorative landscape illustration'},true),
-      ...site.sections.map((s,i)=>card(s,i)),
-      text(site.about),block('ctaBanner',{title:'Get to know '+site.name,text:'Discover the story behind this demo website.',buttonLabel:'About us',buttonUrl:`page:${ids.about}`},true),footer(),
+      nav(),...hero(),...sectionModules(),footer(),
     ],site.layout),
     page(ids.detail,site.detailPage,[
       nav(),title(site.detailPage),text(site.detailIntro),
-      ...site.details.flatMap((s,i)=>site.id==='morrow'?[card(s,i,false)]:[block('heading',{text:s.title,level:2},true),text(s.text)]),footer(),
+      ...(site.composition?details:site.details.flatMap((s,i)=>site.id==='morrow'?[card(s,i,false)]:[block('heading',{text:s.title,level:2},true),text(s.text)])),footer(),
     ],site.id==='morrow'?'grid3':'stack'),
-    page(ids.about,'About',[nav(),title('The story behind '+site.name),text(site.about),block('image',{src:widgetArtwork(site.id==='atlas'?'screen':'landscape',1),fileName:'',alt:'Original decorative demonstration artwork'},true),text('This is a fictional demonstration website. Its copy, illustrations, colours and layout are editable. Replace the brand and operational details with your own before publishing.'),footer()]),
+    page(ids.about,'About',[nav(),title('The story behind '+site.name),text(site.about),picture(1),text('This is a fictional demonstration website. Its copy, illustrations, colours and layout are editable. Replace the brand and operational details with your own before publishing.'),footer()]),
     page(ids.contact,'Contact',[nav(),title('Let’s start a conversation'),text(site.contact),block('heading',{text:'Make this site yours',level:2},true),text('Choose your real contact method before publishing: add an email button, telephone link or a contact form with a configured endpoint. No messages, bookings, payments or subscriptions are collected by this demo.'),footer()]),
   ]};
 }

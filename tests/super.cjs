@@ -93,15 +93,29 @@ app.whenReady().then(async()=>{
     assert.equal(await run(`getComputedStyle(document.querySelector('.block-wrapper')).gridColumn`),'1 / -1');
     console.log('PASS: 40 searchable theme swatches, dark preset switching, 24 starter picker entries and three-column full-row insertion');
     await settle(`Array.from(document.querySelectorAll('.topbar button')).find(b=>b.textContent==='Premade sites').click()`);
-    assert.equal(await run(`document.querySelectorAll('.premade-site-list button').length`),6);
+    assert.equal(await run(`document.querySelectorAll('.premade-site-list button').length`),12);
+    const observed=new Set();
+    for(let page=0;page<9;page++){
+      const names=await run(`Array.from(document.querySelectorAll('.premade-site-list button strong')).map(el=>el.textContent)`);
+      names.forEach(name=>observed.add(name));
+      if(page<8)await settle(`Array.from(document.querySelectorAll('[aria-label="Premade site results"] button')).find(b=>b.textContent==='Next').click()`);
+    }
+    assert.equal(observed.size,100,'all 100 sites reachable by pagination');
+    await settle(`(()=>{const input=document.querySelector('[aria-label="Search premade sites"]');Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,'value').set.call(input,'Circuit Workshop');input.dispatchEvent(new Event('input',{bubbles:true}))})()`);
+    assert.equal(await run(`document.querySelectorAll('.premade-site-list button').length`),1);
+    assert.equal(await run(`document.querySelector('.premade-site-list strong').textContent`),'Circuit Workshop');
+    await settle(`document.querySelector('.premade-site-list button').click()`);
+    await settle(`(()=>{const input=document.querySelector('[aria-label="Search premade sites"]');Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,'value').set.call(input,'no-such-site-123');input.dispatchEvent(new Event('input',{bubbles:true}))})()`);
+    assert.equal(await run(`Array.from(document.querySelectorAll('dialog[open] button')).find(b=>b.textContent==='Use this website').disabled`),true);
+    await settle(`(()=>{const input=document.querySelector('[aria-label="Search premade sites"]');Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,'value').set.call(input,'');input.dispatchEvent(new Event('input',{bubbles:true}))})()`);
     await settle(`document.querySelectorAll('.premade-site-list button')[2].click()`);
-    await settle(`(()=>{const select=document.querySelector('dialog[open] select');select.value='1';select.dispatchEvent(new Event('change',{bubbles:true}))})()`);
-    assert.equal(await run(`document.querySelector('dialog[open] select').selectedOptions[0].textContent`),'Journal');
+    await settle(`(()=>{const select=document.querySelector('[aria-label="Premade preview page"]');select.value='1';select.dispatchEvent(new Event('change',{bubbles:true}))})()`);
+    assert.equal(await run(`document.querySelector('[aria-label="Premade preview page"]').selectedOptions[0].textContent`),'Journal');
     await settle(`window.confirm=()=>true;Array.from(document.querySelectorAll('dialog[open] button')).find(b=>b.textContent==='Use this website').click()`);
     assert.equal(await run(`window.store.getState().meta.seo.title`),'Field Notes');
     assert.equal(await run(`window.store.getState().pages.length`),4);
     assert.equal(await run(`window.store.getState().dirty`),true);
-    console.log('PASS: premade site gallery, multi-page preview selector and editable four-page project insertion');
+    console.log('PASS: all 100 gallery sites reachable, search and empty-state guard, multi-page preview and editable project insertion');
 
     host=http.createServer(async(req,res)=>{
       try{
