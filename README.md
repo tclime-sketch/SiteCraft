@@ -44,6 +44,11 @@ Everything runs locally on your computer. Save editable projects, export a ZIP o
 
 ## ✨ Highlights
 
+**Editor quality-of-life:** grouped Undo/Redo, local autosave and crash recovery,
+multi-selection with smart guides/alignment, project manifest imports, an asset
+manager, automatic navigation, export options, and breakpoint visibility.
+See the [usage and compatibility notes](docs/quality-of-life.md).
+
 | | |
 |---|---|
 | 🧱 **Visual editor** | Drag, position, resize, duplicate, and reorder widgets. |

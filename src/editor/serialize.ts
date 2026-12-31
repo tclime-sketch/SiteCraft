@@ -682,7 +682,8 @@ function renderPlacedBlock(block: AnyBlock): string {
     : '';
   const delay = Math.max(0, Math.min(3600000, Number(block.appearAfterMs) || 0));
   const inner = renderWidgetContent(block);
-  return `<div class="sb-placed sc-widget-root${anim}${delay ? ' sb-waiting' : ''}" data-widget="${escapeAttr(block.type)}" data-block-id="${escapeAttr(block.id)}" data-appear-after="${delay}" style="${style}${foundationCss(block)}"${motionAttr}>${inner}</div>`;
+  const visibility = `${block.visibility?.mobile === false ? ' sb-hide-mobile' : ''}${block.visibility?.tablet === false ? ' sb-hide-tablet' : ''}`;
+  return `<div class="sb-placed sc-widget-root${anim}${visibility}${delay ? ' sb-waiting' : ''}" data-widget="${escapeAttr(block.type)}" data-block-id="${escapeAttr(block.id)}" data-appear-after="${delay}" style="${style}${foundationCss(block)}"${motionAttr}>${inner}</div>`;
 }
 
 function renderWidgetContent(block: AnyBlock): string {
@@ -1430,7 +1431,10 @@ ${widgetIdentityCss}
 }
 
 let cachedSiteCss: string | undefined;
-export function siteCss(): string { return cachedSiteCss ??= buildCss(); }
+export function siteCss(): string { return cachedSiteCss ??= buildCss() + `
+@media (max-width: 560px) { .sb-hide-mobile { display: none !important; } }
+@media (min-width: 561px) and (max-width: 1024px) { .sb-hide-tablet { display: none !important; } }
+`; }
 
 export function serializeSite(pages: SitePageLike[]): { css: string; pages: { fileName: string; html: string }[] } {
   const css = siteCss();

@@ -961,6 +961,7 @@ export type Block<T extends BlockType = BlockType> = {
   width: number;
   animation?: BlockAnimation;
   appearAfterMs?: number;
+  visibility?: { mobile?: boolean; tablet?: boolean };
   appearance?: WidgetAppearance;
   motion?: MotionPath;
   props: BlockPropsMap[T];

@@ -15,6 +15,7 @@ export default function SitePreviewFrame({ pages, pageId, onNavigate, onEscape, 
   const current = documents.find(p => p.id === pageId) || documents[0];
   const frame = useRef<HTMLIFrameElement>(null);
   const pendingHash = useRef('');
+  const scrollPositions = useRef(new Map<string, { x: number; y: number }>());
   return <iframe ref={frame} className="preview-frame" title="Site preview" style={style}
     srcDoc={current?.html || ''}
     sandbox="allow-scripts allow-same-origin allow-forms allow-popups allow-popups-to-escape-sandbox allow-modals allow-downloads"
@@ -31,7 +32,14 @@ export default function SitePreviewFrame({ pages, pageId, onNavigate, onEscape, 
         target?.scrollIntoView();
       };
       scrollToHash(pendingHash.current);
+      if (!pendingHash.current && current) {
+        const saved = scrollPositions.current.get(current.id);
+        if (saved) doc.defaultView?.scrollTo(saved.x, saved.y);
+      }
       pendingHash.current = '';
+      doc.defaultView?.addEventListener('scroll', () => {
+        if (current && doc?.defaultView) scrollPositions.current.set(current.id, { x: doc.defaultView.scrollX, y: doc.defaultView.scrollY });
+      }, { passive: true });
       doc.addEventListener('keydown', event => {
         if (event.key === 'Escape' && !doc!.fullscreenElement && !document.fullscreenElement) {
           event.preventDefault();

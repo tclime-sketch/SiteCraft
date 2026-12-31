@@ -46,5 +46,35 @@ try {
   assert.equal(s().blocks.length, 4);
   s().undo();
   assert.equal(s().blocks.length, 2, 'group duplicate is one command');
+  for (const [label, command] of [
+    ['move', () => s().moveBlockBy(id, 17, 8)],
+    ['resize', () => s().resizeBlock(id, 777)],
+    ['property', () => s().updateBlock(id, { text: 'history test' })],
+    ['design studio', () => s().setBlockAppearance(id, { radius: 25, padding: 18 })],
+    ['layout', () => s().updatePage({ layout: 'grid2' })],
+    ['duplicate', () => s().duplicateBlock(id)],
+    ['delete', () => s().removeBlock(id)],
+    ['page add', () => s().addPage('New')],
+    ['page duplicate', () => s().duplicatePage(s().activePageId)],
+  ]) {
+    const before = JSON.stringify(s().pages);
+    command();
+    const after = JSON.stringify(s().pages);
+    assert.notEqual(after, before, label + ' changes data');
+    s().undo();
+    assert.equal(JSON.stringify(s().pages), before, label + ' restores exact data');
+    s().redo();
+    assert.equal(JSON.stringify(s().pages), after, label + ' redoes exact data');
+    s().undo();
+  }
+  s().addPage('Second');
+  const secondId = s().activePageId;
+  for (const command of [() => s().movePage(secondId, -1), () => s().makeHomePage(secondId), () => s().deletePage(secondId)]) {
+    const before = JSON.stringify(s().pages);
+    command(); s().undo();
+    assert.equal(JSON.stringify(s().pages), before, 'page reorder/home/remove is reversible');
+  }
+  const { brokenPageLinks } = await server.ssrLoadModule('/src/editor/pageLinks.ts');
+  assert.deepEqual(brokenPageLinks({ text: '[Link](page:removed)' }, s().pages), ['removed']);
   console.log('PASS: grouped property/resize history, page context, project isolation, redo branch');
 } finally { await server.close(); }

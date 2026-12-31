@@ -15,6 +15,10 @@ export default function LivePreview({ visible, onVisibleChange, positionReset }:
   const [viewport, setViewport] = useState({ width: 338, height: 188 });
   const [canvasSize, setCanvasSize] = useState({ width: 1000, height: 600 });
   const hidden = !visible;
+  const [device, setDevice] = useState(() => {
+    const saved = localStorage.getItem('sitecraft-live-preview-device');
+    return saved === 'mobile' || saved === 'tablet' ? saved : 'desktop';
+  });
   const [position, setPosition] = useState<{ x: number; y: number } | null>(() => {
     try {
       const saved = JSON.parse(localStorage.getItem('sitecraft-live-preview-position') || 'null');
@@ -57,7 +61,7 @@ export default function LivePreview({ visible, onVisibleChange, positionReset }:
   };
 
   const startDrag = (event: ReactPointerEvent<HTMLDivElement>) => {
-    if ((event.target as HTMLElement).closest('button')) return;
+    if ((event.target as HTMLElement).closest('button,select')) return;
     const rect = event.currentTarget.parentElement?.getBoundingClientRect();
     if (!rect) return;
     dragRef.current = { offsetX: event.clientX - rect.left, offsetY: event.clientY - rect.top };
@@ -84,17 +88,24 @@ export default function LivePreview({ visible, onVisibleChange, positionReset }:
     return <button type="button" className="live-preview-peek" onClick={toggle} title="Show live preview">Live preview</button>;
   }
 
-  const previewScale = Math.max(0.01, viewport.width / canvasSize.width);
+  const deviceWidth = device === 'mobile' ? 390 : device === 'tablet' ? 820 : canvasSize.width;
+  const previewScale = Math.max(0.01, viewport.width / deviceWidth);
 
   return (
     <aside className="live-preview" aria-label="Live preview" style={position ? { left: position.x, top: position.y, right: 'auto', bottom: 'auto' } : undefined}>
       <div className="live-preview-header" onPointerDown={startDrag} onPointerMove={moveDrag} onPointerUp={stopDrag} onPointerCancel={stopDrag}>
-        <div title="Desktop view. Use Preview to test tablet and mobile."><span className="live-preview-dot" /> Live preview · Desktop</div>
+        <div><span className="live-preview-dot" /> Live preview</div>
+        <select aria-label="Live preview device" value={device} onChange={event => {
+          setDevice(event.target.value);
+          localStorage.setItem('sitecraft-live-preview-device', event.target.value);
+        }}>
+          <option value="desktop">Desktop</option><option value="tablet">Tablet</option><option value="mobile">Mobile</option>
+        </select>
         <button type="button" onClick={toggle} aria-label="Hide live preview" title="Hide live preview"><Icon name="close" /></button>
       </div>
       <div className="live-preview-window" ref={viewportRef}>
         <SitePreviewFrame pages={pages} pageId={previewPageId} onNavigate={setPreviewPageId} recordVisits={false}
-          style={{ width: canvasSize.width, height: canvasSize.height, transform: `scale(${previewScale})`, transformOrigin: 'top left' }} />
+          style={{ width: deviceWidth, height: canvasSize.height, transform: `scale(${previewScale})`, transformOrigin: 'top left' }} />
       </div>
     </aside>
   );

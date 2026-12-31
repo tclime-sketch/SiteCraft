@@ -1375,6 +1375,13 @@ export default function PropertiesPanel() {
             <button type="button" className="btn btn-danger" onClick={() => useEditorStore.getState().removeSelection()}>Delete</button>
           </div>
           <AppearanceFields block={block} />
+          <fieldset><legend>Breakpoint visibility</legend>
+            <p>Hidden widgets remain editable on the canvas. Check responsive Preview to see the result.</p>
+            {(['mobile', 'tablet'] as const).map(device => <label key={device} style={{ display: 'block' }}>
+              <input type="checkbox" checked={block.visibility?.[device] !== false} onChange={event => useEditorStore.getState().setBlockVisibility(block.id, { ...block.visibility, [device]: event.target.checked })} />
+              Show on {device} ({device === 'mobile' ? '≤560px' : '561–1024px'})
+            </label>)}
+          </fieldset>
           {widget && <GenericWidgetFields block={block} widget={widget} />}
           {block.type === 'heading' && <HeadingFields block={block} />}
           {block.type === 'text' && <TextFields block={block} />}
