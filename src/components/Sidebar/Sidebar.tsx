@@ -31,7 +31,7 @@ const GROUPS: Group[] = [
     id: 'text',
     label: 'Text',
     icon: 'text',
-    items: ['heading', 'text', 'animatedText', 'list', 'quote', 'link', 'marquee', 'featureList', 'codeBlock', 'sectionTitle', 'badge'],
+    items: ['heading', 'text', 'animatedText', 'list', 'quote', 'link', 'marquee', 'featureList', 'codeBlock', 'customCode', 'sectionTitle', 'badge'],
   },
   {
     id: 'media',

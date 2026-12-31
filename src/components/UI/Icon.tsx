@@ -3,6 +3,7 @@ import type { SVGProps } from 'react';
 /* One 24px grid, 1.75 stroke, no icon font or runtime dependency. */
 const paths = {
   grid: 'M3 3h7v7H3z M14 3h7v7h-7z M3 14h7v7H3z M14 14h7v7h-7z',
+  code: 'M8 6l-6 6 6 6 M16 6l6 6-6 6 M14 3l-4 18',
   text: 'M4 5h16 M12 5v15 M8 20h8',
   image: 'M3 3h18v18H3z M3 17l6-6 4 4 3-3 5 5 M15 7h.01',
   layers: 'M12 3L2 8l10 5 10-5z M2 12l10 5 10-5 M2 16l10 5 10-5',
@@ -48,6 +49,7 @@ export default function Icon({ name = 'grid', ...props }: SVGProps<SVGSVGElement
 }
 
 export function paletteIcon(type: string): IconName {
+  if (/code/i.test(type)) return 'code';
   if (/audio|sound|music|vinyl/i.test(type)) return 'audio';
   if (/image|gallery|video|media|slider|pdf/i.test(type)) return 'image';
   if (/text|heading|quote|marquee|list|code/i.test(type)) return 'text';

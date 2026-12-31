@@ -15,9 +15,10 @@ app.whenReady().then(async()=>{
   win.webContents.on('console-message',(_event,level,message)=>{if(level===3&&message.startsWith('Uncaught'))errors.push(message);});
   try {
     await win.loadFile(path.join(output,'all.html'));await settle('');
-    assert.equal(await run(`document.querySelectorAll('.sc-widget-root').length`),339);
+    const widgetCount=JSON.parse(await fs.readFile(path.join(output,'widget-count.json'),'utf8'));
+    assert.equal(await run(`document.querySelectorAll('.sc-widget-root').length`),widgetCount);
     assert.equal(await run(`Array.from(document.querySelectorAll('.sc-widget-root')).every(e=>e.getBoundingClientRect().width>0)`),true);
-    console.log('PASS: all 339 default widgets render together with no empty-width containers');
+    console.log(`PASS: all ${widgetCount} default widgets render together with no empty-width containers`);
     for(const file of ['interactive','preview']){
       await win.loadFile(path.join(output,file+'.html'));await settle('');
       assert.equal(await run(`(()=>{const h=document.querySelector('[data-sw-type="quantitySelector"]');h.querySelector('[data-sw-quantity="1"]').click();return h.querySelector('input').value;})()`),'2');

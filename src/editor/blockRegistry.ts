@@ -21,6 +21,7 @@ export type WidgetDef = {
 };
 
 export const WIDGETS: WidgetDef[] = [
+  { type: 'customCode', label: 'Custom Code', icon: '<>', description: 'Sandboxed HTML, CSS and JavaScript' },
   { type: 'heading', label: 'Heading', icon: 'H', description: 'Big title text' },
   { type: 'text', label: 'Text', icon: 'T', description: 'A paragraph of text' },
   { type: 'animatedText', label: 'Animated Text', icon: '✨', description: 'Text with animation' },
@@ -392,5 +393,6 @@ export function defaultRevealProps(type: string): Record<string, any> {
 }
 
 export function defaultProps(type: BlockType): Record<string, any> {
+  if (type === 'customCode') return { html: '<h2>Hello from your code</h2><button id="hello">Try me</button>', css: 'body { font: 16px system-ui; padding: 24px; }', js: 'document.getElementById("hello").onclick = () => { document.getElementById("hello").textContent = "It works!"; };', height: 260 };
   return improvedWidgetDefaults(type, originalDefaults(type));
 }

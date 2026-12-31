@@ -448,6 +448,7 @@ export default function BlockWrapper({ block, isSelected }: Props) {
            <Icon name="trash" />
          </button>
           <span className="block-type-label">{block.type}</span>
+          {block.type === 'customCode' && <span className="broken-link-badge"><Icon name="shield" />Custom code · sandboxed</span>}
           {broken.length > 0 && <span className="broken-link-badge" title="A linked page has been removed. Choose a replacement in Properties.">⚠ Broken link</span>}
       </div>
       <SiteWidgetBlock block={block} />

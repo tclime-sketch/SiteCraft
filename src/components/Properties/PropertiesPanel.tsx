@@ -1385,6 +1385,11 @@ export default function PropertiesPanel() {
             <button type="button" className="btn btn-danger" onClick={() => useEditorStore.getState().removeSelection()}>Delete</button>
           </div>
           <AppearanceFields block={block} />
+          {block.type === 'customCode' && <fieldset><legend>Custom code</legend>
+            <p>Runs in an isolated iframe in canvas and export. Scripts cannot access the editor or parent page. Network requests and form submissions are blocked; HTTPS images are allowed.</p>
+            {(['html', 'css', 'js'] as const).map(key => <label key={key}>{key.toUpperCase()}<textarea className="studio-code" spellCheck={false} value={(block.props as any)[key] || ''} onChange={event => useEditorStore.getState().updateBlock(block.id, { [key]: event.target.value })} /></label>)}
+            <label>Frame height<input className="prop-input" type="number" min="80" max="3000" value={(block.props as any).height} onChange={event => useEditorStore.getState().updateBlock(block.id, { height: Number(event.target.value) })} /></label>
+          </fieldset>}
           <details><summary>Design token overrides</summary>
             <p>Leave empty to inherit the project token.</p>
             {(['primary', 'secondary', 'surface', 'text', 'font', 'radius', 'spacing', 'shadow'] as const).map(key => <label key={key} style={{ display: 'block' }}>{key}

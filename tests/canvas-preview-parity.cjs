@@ -23,7 +23,7 @@ app.whenReady().then(async()=>{
     for(const layout of ['stack','grid2','grid3','feature','free']) {
       await settle(`const select=document.querySelector('[aria-label="Page layout"]');select.value='${layout}';select.dispatchEvent(new Event('change',{bubbles:true}))`);
       await settle(`document.querySelector('.topbar [title="Preview (Ctrl+P)"]').click()`);
-      await run(`new Promise(resolve=>{const frame=document.querySelector('.preview-page iframe');if(frame.contentDocument?.querySelectorAll('[data-block-id]').length===339)resolve();else frame.addEventListener('load',resolve,{once:true})})`);
+      await run(`new Promise(resolve=>{const frame=document.querySelector('.preview-page iframe');if(frame.contentDocument?.querySelectorAll('[data-block-id]').length===${project.pages[0].blocks.length})resolve();else frame.addEventListener('load',resolve,{once:true})})`);
       await decodeImages(`document.querySelector('.preview-page iframe').contentDocument`);
       await settle('');
       const report=await run(`(()=>{
@@ -53,7 +53,7 @@ app.whenReady().then(async()=>{
       if(layout==='stack')await fs.writeFile(output+'/canvas-and-preview.png',(await win.webContents.capturePage()).toPNG());
       await settle(`Array.from(document.querySelectorAll('.preview-topbar button')).find(b=>b.textContent==='Close').click()`);
     }
-    console.log('PASS: all 339 widgets match Preview dimensions, typography, spacing and colors in all five layouts at the same viewport width');
+    console.log(`PASS: all ${project.pages[0].blocks.length} widgets match Preview dimensions, typography, spacing and colors in all five layouts at the same viewport width`);
     app.exit(0);
   } catch(error){console.error(error);app.exit(1);}
 });

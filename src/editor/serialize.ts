@@ -24,6 +24,7 @@ import { initPageExtent } from './pageExtent';
 import { navigationBlock } from './pageLinks';
 import { tokenCss, overrideVariables, themedBlock } from './designTokens';
 import type { ProjectMeta } from './projectMeta';
+import { customCodeDocument } from './customCode';
 
 function escapeHtml(value: string): string {
   return value
@@ -614,6 +615,7 @@ function renderBlockInner(block: AnyBlock): string {
     case 'socialLinks': return renderSocialLinks(block.props as any);
     case 'progressBar': return renderProgressBar(block.props as any);
     case 'codeBlock': return renderCodeBlock(block.props as any);
+    case 'customCode': return `<iframe title="Custom code" sandbox="allow-scripts" referrerpolicy="no-referrer" style="display:block;width:100%;height:${Math.max(80, Math.min(3000, Number((block.props as any).height) || 260))}px;border:0" srcdoc="${escapeAttr(customCodeDocument(block.props))}"></iframe>`;
     case 'navLinks': return renderNavLinks(block.props as any);
     case 'footer': return renderFooter(block.props as any);
     case 'featureList': return renderFeatureList(block.props as any);

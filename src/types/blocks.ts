@@ -1,4 +1,5 @@
 export type BlockType =
+  | 'customCode'
   | 'orbitalDeck'
   | 'prismCards'
   | 'neonSketch'
@@ -589,6 +590,7 @@ export type CommonWidgetProps = {
 };
 
 export type BlockPropsMap = {
+  customCode: { html: string; css: string; js: string; height: number };
   orbitalDeck: CommonWidgetProps;
   prismCards: CommonWidgetProps;
   neonSketch: CommonWidgetProps;

@@ -22,6 +22,7 @@ try {
   assert.ok(all.css.includes('--sw-font:') && all.css.includes('.sw-beforeafter-overlay'));
   assert.ok(!/var\(--ui-/.test(all.css),'No dependency on editor UI tokens');
   await writeFile(output+'/all.html',all.pages[0].html);
+  await writeFile(output+'/widget-count.json',JSON.stringify(blocks.length));
   await writeFile(output+'/styles.css',all.css);
   const clone=defaultProps('gallery');clone.images[0].src='changed';
   assert.notEqual(defaultProps('gallery').images[0].src,'changed','Defaults are independently cloned');
