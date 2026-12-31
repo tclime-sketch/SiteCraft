@@ -143,6 +143,7 @@ type EditorState = {
   bringBlockForward: (id: string) => void;
   sendBlockBackward: (id: string) => void;
   loadProject: (data: any, identity?: string) => void;
+  restoreSnapshot: (data: any) => void;
   canUndo: boolean;
   canRedo: boolean;
   beginHistoryGroup: () => void;
@@ -778,6 +779,10 @@ export const useEditorStore = create<EditorState>((set, get) => ({
       return { ...p, blocks };
     })),
 
+  restoreSnapshot: data => set(() => {
+    const loaded = loadProjectData(data);
+    return { ...loaded, meta: normalizeMeta(data.meta), selectedId: null, selectedIds: [], recordingMotionBlockId: null, ...syncActive(loaded) };
+  }),
   loadProject: (data, identity) => {
     histories.set(projectIdentity, { ...history, current: snapshot(get()), savedContent: get().savedContent });
     projectIdentity = identity || `data:${JSON.stringify(data)}`;
