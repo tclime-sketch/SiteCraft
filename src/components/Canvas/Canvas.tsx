@@ -8,6 +8,7 @@ import { siteCss } from '../../editor/serialize';
 import { initPageExtent } from '../../editor/pageExtent';
 import Icon from '../UI/Icon';
 import SelectionToolbar from './SelectionToolbar';
+import { tokenVariables, tokenRules } from '../../editor/designTokens';
 
 export default function Canvas() {
   const blocks = useEditorStore((s) => s.blocks);
@@ -18,6 +19,7 @@ export default function Canvas() {
   const marqueeStart = useRef<{ x: number; y: number; ids: string[] } | null>(null);
   const selectBlock = useEditorStore((s) => s.selectBlock);
   const page = useEditorStore((s) => s.page);
+  const design = useEditorStore(s => s.meta.design);
   const updatePage = useEditorStore(s => s.updatePage);
   const layout = pageLayout(page.layout);
 
@@ -67,7 +69,7 @@ export default function Canvas() {
 
   return (
     <section className="canvas-panel">
-      <style>{widgetCss}</style>
+      <style>{widgetCss}{tokenRules}</style>
       <div className="canvas-header">
         <div>
           <h2 className="canvas-title">Page</h2>
@@ -79,7 +81,7 @@ export default function Canvas() {
       </div>
       <SelectionToolbar />
       <div className="canvas-scroll">
-        <div className="canvas-page-viewport sb-page">
+        <div className={`canvas-page-viewport sb-page ${design.enabled ? 'sc-token-theme' : ''}`} style={design.enabled ? tokenVariables(design[design.active]) as CSSProperties : undefined}>
         <div
           id="canvas-surface"
            className={`canvas-surface freeform sb-canvas sb-layout ${page.useGlobalWidgetColors ? 'sb-global-widget-theme' : ''} ${isDarkColor(page.backgroundColor) ? 'sb-dark-page' : ''} ${isOver ? 'is-over' : ''}`}

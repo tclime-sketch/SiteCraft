@@ -22,6 +22,8 @@ import { renderDesignedWidget } from './designedWidgets';
 import { initWidgetFoundation } from './widgetFoundationRuntime';
 import { initPageExtent } from './pageExtent';
 import { navigationBlock } from './pageLinks';
+import { tokenCss, overrideVariables, themedBlock } from './designTokens';
+import type { ProjectMeta } from './projectMeta';
 
 function escapeHtml(value: string): string {
   return value
@@ -673,7 +675,7 @@ function renderPlacedBlock(block: AnyBlock): string {
   const x = Math.max(0, Math.round(block.x || 0));
   const y = Math.max(0, Math.round(block.y || 0));
   const width = Math.max(120, Math.round(block.width || 400));
-  const style = `left:${x}px;top:${y}px;width:${width}px;`;
+  const style = `left:${x}px;top:${y}px;width:${width}px;${Object.entries(overrideVariables(block)).map(([k,v])=>`${k}:${v}`).join(';')};`;
   const anim = (block as any).animation && (block as any).animation !== 'none' ? ` sb-anim-${escapeAttr(String((block as any).animation))}` : '';
   const motion = (block as any).motion;
   const motionTrigger = block.type === 'button' && (block.props as any).motionTrigger === 'click' ? ' data-motion-trigger="click"' : '';
@@ -683,7 +685,7 @@ function renderPlacedBlock(block: AnyBlock): string {
   const delay = Math.max(0, Math.min(3600000, Number(block.appearAfterMs) || 0));
   const inner = renderWidgetContent(block);
   const visibility = `${block.visibility?.mobile === false ? ' sb-hide-mobile' : ''}${block.visibility?.tablet === false ? ' sb-hide-tablet' : ''}`;
-  return `<div class="sb-placed sc-widget-root${anim}${visibility}${delay ? ' sb-waiting' : ''}" data-widget="${escapeAttr(block.type)}" data-block-id="${escapeAttr(block.id)}" data-appear-after="${delay}" style="${style}${foundationCss(block)}"${motionAttr}>${inner}</div>`;
+  return `<div class="sb-placed sc-widget-root${anim}${visibility}${delay ? ' sb-waiting' : ''}" data-widget="${escapeAttr(block.type)}" data-block-id="${escapeAttr(block.id)}" data-appear-after="${delay}" style="${escapeAttr(style + foundationCss(block))}"${motionAttr}>${inner}</div>`;
 }
 
 function renderWidgetContent(block: AnyBlock): string {
@@ -749,11 +751,11 @@ function resolvePageLinks(html: string, all: SitePageLike[]): string {
   });
 }
 
-function buildPageHtml(page: SitePageLike, all: SitePageLike[], cssFile: string): string {
+function buildPageHtml(page: SitePageLike, all: SitePageLike[], cssFile: string, meta?: ProjectMeta): string {
   const blocks = page.blocks || [];
   const pageSettings = page.page || {};
   const layout = pageLayout(pageSettings.layout);
-  const body = blocks.map(block => renderPlacedBlock(navigationBlock(block, all))).join('\n      ');
+  const body = blocks.map(block => renderPlacedBlock(themedBlock(navigationBlock(block, all), meta?.design))).join('\n      ');
   const minHeight = pageMinimumHeight(blocks);
 
   const bgColor = pageSettings?.backgroundColor || '#ffffff';
@@ -1436,11 +1438,13 @@ export function siteCss(): string { return cachedSiteCss ??= buildCss() + `
 @media (min-width: 561px) and (max-width: 1024px) { .sb-hide-tablet { display: none !important; } }
 `; }
 
-export function serializeSite(pages: SitePageLike[]): { css: string; pages: { fileName: string; html: string }[] } {
-  const css = siteCss();
+export function serializeSite(pages: SitePageLike[], meta?: ProjectMeta): { css: string; pages: { fileName: string; html: string }[] } {
+  const css = siteCss() + tokenCss(meta?.design);
   const htmlPages = pages.map((p, i) => ({
     fileName: pageFileName(p, i, pages),
-    html: buildPageHtml(p, pages, 'styles.css'),
+    html: buildPageHtml(p, pages, 'styles.css', meta)
+      .replace('<html lang="en">', `<html lang="en"${meta?.design.enabled ? ` data-theme="${meta.design.active}"` : ''}>`)
+      .replace('class="sb-page', `class="${meta?.design.enabled ? 'sc-token-theme ' : ''}sb-page`),
   }));
   return { css, pages: htmlPages };
 }

@@ -39,6 +39,7 @@ export function ComponentEditorHost() {
 }
 
 function MasterEditor({ master, onClose }: { master: ComponentMaster; onClose: () => void }) {
+  const meta = useEditorStore(s=>s.meta);
   const dialog = useRef<HTMLDialogElement>(null);
   const [draft, setDraft] = useState(master);
   const [selected, setSelected] = useState(master.blocks[0]?.id);
@@ -70,12 +71,18 @@ function MasterEditor({ master, onClose }: { master: ComponentMaster; onClose: (
       <section>
         <label>Widget <select className="prop-input" value={selected} onChange={event => switchBlock(event.target.value)}>{draft.blocks.map(b => <option key={b.id} value={b.id}>{b.type} · {b.id}</option>)}</select></label>
         {block && <>
-          <label>Widget properties<textarea className="studio-code" value={propsText} spellCheck={false} onChange={e => setPropsText(e.target.value)} onBlur={() => { const props = propsValid(); if (props) patch({ props }); }} /></label>
+          <details open><summary>Content</summary>{Object.entries(block.props).filter(([,value])=>['string','number','boolean'].includes(typeof value)).map(([key,value])=><label key={key}>{key}
+            <input className={typeof value==='boolean'?'':'prop-input'} type={typeof value==='boolean'?'checkbox':typeof value==='number'?'number':'text'} checked={typeof value==='boolean'?value:undefined} value={typeof value==='boolean'?undefined:String(value)} onChange={event=>{
+              const next={...block.props,[key]:typeof value==='boolean'?event.target.checked:typeof value==='number'?Number(event.target.value):event.target.value};
+              patch({props:next});setPropsText(JSON.stringify(next,null,2));
+            }}/>
+          </label>)}</details>
+          <details><summary>Advanced property JSON (lists, links and nested content)</summary><label>Widget properties<textarea className="studio-code" value={propsText} spellCheck={false} onChange={e => setPropsText(e.target.value)} onBlur={() => { const props = propsValid(); if (props) patch({ props }); }} /></label></details>
           <fieldset><legend>Geometry & design studio</legend>
             {(['x', 'y', 'width'] as const).map(key => <label key={key}>{key}<input className="prop-input" type="number" min={key === 'width' ? 120 : 0} value={block[key]} onChange={e => patch({ [key]: Math.max(key === 'width' ? 120 : 0, Number(e.target.value)) })} /></label>)}
             {(['padding', 'radius', 'opacity', 'borderWidth'] as const).map(key => <label key={key}>{key}<input className="prop-input" type="number" min="0" max={key === 'opacity' ? 100 : 200} value={block.appearance?.[key] ?? (key === 'opacity' ? 100 : 0)} onChange={e => patch({ appearance: { ...block.appearance, [key]: Number(e.target.value) } })} /></label>)}
             {(['background', 'borderColor'] as const).map(key => <label key={key}>{key}<input className="prop-input" value={block.appearance?.[key] || ''} placeholder="Unchanged" onChange={e => patch({ appearance: { ...block.appearance, [key]: e.target.value } })} /></label>)}
-            <label>Shadow<select className="prop-input" value={block.appearance?.shadow || 'none'} onChange={e => patch({ appearance: { ...block.appearance, shadow: e.target.value as any } })}>{['none', 'soft', 'medium', 'strong'].map(value => <option key={value}>{value}</option>)}</select></label>
+            <label>Shadow<select className="prop-input" value={block.appearance?.shadow || 'none'} onChange={e => patch({ appearance: { ...block.appearance, shadow: e.target.value as any } })}>{['none', 'soft', 'lifted', 'glow'].map(value => <option key={value}>{value}</option>)}</select></label>
           </fieldset>
           <button className="btn btn-ghost" disabled={draft.blocks.length < 2} onClick={() => { const blocks = draft.blocks.filter(b => b.id !== selected); setDraft({ ...draft, blocks }); setSelected(blocks[0].id); }}>Remove widget from master</button>
         </>}
@@ -86,7 +93,7 @@ function MasterEditor({ master, onClose }: { master: ComponentMaster; onClose: (
           setDraft({ ...draft, blocks: [...draft.blocks.map(b => b.id === selected ? { ...b, props: JSON.parse(propsText) } as AnyBlock : b), next] }); setSelected(next.id);
         }}><Icon name="plus" />Add to master</button>
       </section>
-      <section><h3>Widget preview</h3>{block && <iframe title="Component widget preview" sandbox="allow-scripts" className="component-preview" style={{ width: '100%', height: 500 }} srcDoc={previewDocuments([{ id: 'preview', name: 'Preview', blocks: [block], page: { layout: 'stack' } } as any], false)[0].html} />}<p>Preview of the selected widget; relative placement is preserved on the canvas.</p></section>
+      <section><h3>Widget preview</h3>{block && <iframe title="Component widget preview" sandbox="allow-scripts" className="component-preview" style={{ width: '100%', height: 500 }} srcDoc={previewDocuments([{ id: 'preview', name: 'Preview', blocks: [block], page: { layout: 'stack' } } as any], false,meta)[0].html} />}<p>Preview of the selected widget; relative placement is preserved on the canvas.</p></section>
     </div>
     <p role="alert">{error}</p>
     <div className="studio-actions">

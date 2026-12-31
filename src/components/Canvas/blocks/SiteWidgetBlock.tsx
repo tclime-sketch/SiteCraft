@@ -11,12 +11,14 @@ import { initWidgetFoundation } from '../../../editor/widgetFoundationRuntime';
 import { initEditorWidget } from '../../../editor/editorWidgetRuntime';
 import { navigationBlock } from '../../../editor/pageLinks';
 import { useEditorStore } from '../../../store/editorStore';
+import { themedBlock, overrideVariables } from '../../../editor/designTokens';
 
 /** One content root, identical to .sb-placed in Preview/export. No extra boxes. */
 export default function SiteWidgetBlock({block}: {block: AnyBlock}) {
   const ref = useRef<HTMLDivElement>(null);
   const pages = useEditorStore(s => s.pages);
-  const html = useMemo(() => editorWidgetHtml(navigationBlock(block, pages)), [block.type, block.props, block.appearance, pages]);
+  const design = useEditorStore(s => s.meta.design);
+  const html = useMemo(() => editorWidgetHtml(themedBlock(navigationBlock(block, pages), design)), [block, pages, design]);
   useEffect(() => {
     if (!ref.current) return;
     const root = ref.current;
@@ -27,6 +29,6 @@ export default function SiteWidgetBlock({block}: {block: AnyBlock}) {
     return () => cleanups.forEach(cleanup => cleanup());
   }, [html, block.id]);
   return <div ref={ref} className="site-widget-content sb-placed sc-widget-root"
-    data-widget={block.type} style={foundationVariables(block) as CSSProperties}
+    data-widget={block.type} style={{ ...foundationVariables(block), ...overrideVariables(block) } as CSSProperties}
     dangerouslySetInnerHTML={{__html:html}} />;
 }

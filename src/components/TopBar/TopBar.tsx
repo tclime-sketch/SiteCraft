@@ -8,6 +8,7 @@ import type { StaticSite } from '../../types/global';
 import AssetManager from '../Assets/AssetManager';
 import { externalDependencies } from '../../editor/exportWarnings';
 import { brokenPageLinks } from '../../editor/pageLinks';
+import ProjectStudio from '../Studio/ProjectStudio';
 
 type Props = {
   onOpenStatic: (site: StaticSite) => void;
@@ -34,6 +35,7 @@ export default function TopBar({ onOpenStatic, viewCode, onViewCode, onPreview, 
   const [showAI, setShowAI] = useState(false);
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [assetsOpen, setAssetsOpen] = useState(false);
+  const [studioOpen, setStudioOpen] = useState(false);
   const [exportIds, setExportIds] = useState<string[] | null>(null);
   const [compressImages, setCompressImages] = useState(false);
   const [minify, setMinify] = useState(false);
@@ -125,7 +127,7 @@ export default function TopBar({ onOpenStatic, viewCode, onViewCode, onPreview, 
     const broken = brokenPageLinks(chosen, chosen);
     const warnings = [...dependencies, ...(broken.length ? ['Some links point to missing or unselected pages.'] : [])];
     if (warnings.length && !confirm(`${warnings.join('\n')}\n\nContinue exporting?`)) return;
-    const { css, pages: allHtml } = serializeSite(pages);
+    const { css, pages: allHtml } = serializeSite(pages, meta);
     const htmlPages = allHtml.filter((_, i) => chosen.some(p => p.id === pages[i].id));
     const assets = collectProjectAssets(chosen, meta);
     if (window.api.listAssets) {
@@ -157,6 +159,7 @@ export default function TopBar({ onOpenStatic, viewCode, onViewCode, onPreview, 
       </div>
       <div className="topbar-right">
         <HistoryButtons />
+        <button className="btn btn-ghost" onClick={() => setStudioOpen(true)}><Icon name="appearance" />Project studio</button>
         <button className="btn btn-ghost" onClick={() => setAssetsOpen(true)}>Assets</button>
         <button className="btn btn-ghost" onClick={handleOpenProject} title="Open a saved project, exported ZIP or project.json manifest">Import project</button>
         <button className="btn btn-ghost" type="button" onClick={async () => {
@@ -227,6 +230,7 @@ export default function TopBar({ onOpenStatic, viewCode, onViewCode, onPreview, 
       </div>
       {showAI && <AIBuilderModal onClose={() => setShowAI(false)} />}
       {assetsOpen && <AssetManager onClose={() => setAssetsOpen(false)} />}
+      {studioOpen && <ProjectStudio onClose={() => setStudioOpen(false)} />}
       {settingsOpen && <SettingsPage onClose={() => setSettingsOpen(false)}
         theme={theme} onToggleTheme={onToggleTheme} zoom={zoom} onZoomChange={onZoomChange}
         livePreviewVisible={livePreviewVisible} onLivePreviewChange={onLivePreviewChange}

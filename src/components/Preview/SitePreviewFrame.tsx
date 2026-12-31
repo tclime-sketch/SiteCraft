@@ -2,6 +2,7 @@ import { useMemo, useRef } from 'react';
 import type { CSSProperties } from 'react';
 import type { SitePage } from '../../store/editorStore';
 import { previewDocuments } from '../../editor/previewDocument';
+import { useEditorStore } from '../../store/editorStore';
 
 export default function SitePreviewFrame({ pages, pageId, onNavigate, onEscape, recordVisits = true, style }: {
   pages: SitePage[];
@@ -11,7 +12,8 @@ export default function SitePreviewFrame({ pages, pageId, onNavigate, onEscape, 
   recordVisits?: boolean;
   style?: CSSProperties;
 }) {
-  const documents = useMemo(() => previewDocuments(pages, recordVisits), [pages, recordVisits]);
+  const meta = useEditorStore(s => s.meta);
+  const documents = useMemo(() => previewDocuments(pages, recordVisits, meta), [pages, recordVisits, meta]);
   const current = documents.find(p => p.id === pageId) || documents[0];
   const frame = useRef<HTMLIFrameElement>(null);
   const pendingHash = useRef('');

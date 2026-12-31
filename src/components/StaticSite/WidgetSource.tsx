@@ -4,8 +4,9 @@ import { useEditorStore } from '../../store/editorStore';
 
 export default function WidgetSource() {
   const pages = useEditorStore(state => state.pages);
+  const meta = useEditorStore(state => state.meta);
   const active = useEditorStore(state => state.activePageId);
-  const output = useMemo(() => serializeSite(pages), [pages]);
+  const output = useMemo(() => serializeSite(pages, meta), [pages, meta]);
   const page = output.pages[pages.findIndex(item => item.id === active)];
   const [css, setCss] = useState(false);
   return <section className="source-panel">

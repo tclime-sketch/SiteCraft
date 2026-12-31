@@ -1385,6 +1385,17 @@ export default function PropertiesPanel() {
             <button type="button" className="btn btn-danger" onClick={() => useEditorStore.getState().removeSelection()}>Delete</button>
           </div>
           <AppearanceFields block={block} />
+          <details><summary>Design token overrides</summary>
+            <p>Leave empty to inherit the project token.</p>
+            {(['primary', 'secondary', 'surface', 'text', 'font', 'radius', 'spacing', 'shadow'] as const).map(key => <label key={key} style={{ display: 'block' }}>{key}
+              <input className="prop-input" value={block.tokenOverrides?.[key] ?? ''} onChange={event => {
+                const next = { ...block.tokenOverrides };
+                if (!event.target.value) delete next[key];
+                else (next as any)[key] = key === 'radius' || key === 'spacing' ? Number(event.target.value) : event.target.value;
+                useEditorStore.getState().setBlockTokens(block.id, next);
+              }} />
+            </label>)}
+          </details>
           <fieldset><legend>Breakpoint visibility</legend>
             <p>Hidden widgets remain editable on the canvas. Check responsive Preview to see the result.</p>
             {(['mobile', 'tablet'] as const).map(device => <label key={device} style={{ display: 'block' }}>

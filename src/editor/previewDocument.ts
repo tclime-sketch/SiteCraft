@@ -1,13 +1,14 @@
 import { serializeSite } from './serialize';
 import type { SitePage } from '../store/editorStore';
+import type { ProjectMeta } from './projectMeta';
 
-export function previewDocuments(pages: SitePage[], recordVisits = true) {
-  const site = serializeSite(pages);
+export function previewDocuments(pages: SitePage[], recordVisits = true, meta?: ProjectMeta) {
+  const site = serializeSite(pages, meta);
   return site.pages.map((page, index) => ({
     id: pages[index].id,
     fileName: page.fileName,
     html: (recordVisits ? page.html : page.html
-      .replace('<html lang="en">','<html lang="en" data-live-preview="true">')
+      .replace(/<html\b([^>]*)>/, '<html$1 data-live-preview="true">')
       .replace(/<(?:video|audio)\b[^>]*>/gi, tag => tag.replace(/\sautoplay(?:\s*=\s*(?:"[^"]*"|'[^']*'|[^\s>]+))?(?=[\s>])/gi,'')))
       .replace('<link rel="stylesheet" href="styles.css">', () => `<style>${site.css.replace(/<\/style/gi, '<\\/style')}</style>`)
       .replace(/(["'])assets\//g, '$1asset:///')
