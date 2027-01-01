@@ -26,5 +26,5 @@ minimum heights use the same helper in the editor and export.
 
 Run `node tests/canvas-preview-parity.mjs` after `npm run build:renderer`. It compares
 widget box dimensions and computed typography, padding, margins, radii and colors
-for all 339 widgets across all five layouts. Reports are saved under
+for all 346 widgets across all five layouts. Reports are saved under
 `/tmp/opencode/sitecraft-3-parity`.

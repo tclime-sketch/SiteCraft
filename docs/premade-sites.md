@@ -24,6 +24,8 @@ message, but insertion is disabled until the selection matches the filters again
 
 ## Interactive sites
 
+![Ten interactive premade homepages, each showing one of the six interactive widgets](interactive-sites.png)
+
 Use **Insert → Interactive** to add these widgets to any project. Edit the
 items in Properties, then try the visitor controls in Preview.
 

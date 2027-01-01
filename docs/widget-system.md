@@ -2,7 +2,7 @@
 
 ## What changed
 
-All **339 palette widgets** now inherit the `sc-widget-root` foundation in the
+All **346 palette widgets** now inherit the `sc-widget-root` foundation in the
 editor and exported documents. The repeated generic catalog treatment is replaced
 by **220 explicit type-to-composition registrations** (including the legacy
 passwordless-signup type). Dedicated chart, media, game, Surprise and classic

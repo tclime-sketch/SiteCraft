@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
 import { useDroppable } from '@dnd-kit/core';
 import { useEditorStore } from '../../store/editorStore';
 import BlockWrapper from './BlockWrapper';
@@ -37,6 +37,11 @@ export default function Canvas() {
   const setSurface = useCallback((node: HTMLDivElement | null) => {
     surface.current=node;setNodeRef(node);
   }, [setNodeRef]);
+  // Keep canvas-relative vw units in sync with layout changes (project load, breakpoint, zoom) before paint.
+  useLayoutEffect(() => {
+    const node=surface.current;if(!node)return;
+    node.style.setProperty('--site-vw',`${node.clientWidth/100}px`);
+  });
   useEffect(() => {
     const node=surface.current;if(!node)return;
     const update=()=>node.style.setProperty('--site-vw',`${node.clientWidth/100}px`);
