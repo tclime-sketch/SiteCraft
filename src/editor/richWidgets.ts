@@ -2,11 +2,12 @@ import type { AnyBlock, CommonWidgetProps } from '../types/blocks';
 import { sanitizeUrl } from './linkUrl';
 import { youtubeVideo } from './widgetMedia';
 import { SURPRISE_WIDGETS, renderSurpriseWidget } from './surpriseWidgets';
+import { INTERACTIVE, renderInteractive } from './interactiveWidgets';
 
 export const DOWNLOAD_WIDGETS = ['downloadButton', 'downloadCvButton', 'vcardDownload', 'fileDownloadCard', 'leadMagnetCard'];
 export const CHART_WIDGETS = ['barChart', 'columnChart', 'lineChart', 'donutChart'];
 export const AUDIO_WIDGETS = ['audioPlayerCover', 'podcastEpisode', 'vinylPlayer', 'audioPlaylist', 'soundboard'];
-export const RICH_WIDGETS = [...DOWNLOAD_WIDGETS, ...CHART_WIDGETS, ...AUDIO_WIDGETS, ...SURPRISE_WIDGETS, 'youtubeEmbed', 'spotlightCard', 'auroraPortal', 'dinosaurGame'];
+export const RICH_WIDGETS = [...INTERACTIVE, ...DOWNLOAD_WIDGETS, ...CHART_WIDGETS, ...AUDIO_WIDGETS, ...SURPRISE_WIDGETS, 'youtubeEmbed', 'spotlightCard', 'auroraPortal', 'dinosaurGame'];
 const esc = (value: unknown) => String(value ?? '').replace(/[&<>"']/g, char => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[char]!));
 const color = (value: unknown, fallback: string) => /^#[0-9a-f]{3,8}$/i.test(String(value)) ? String(value) : fallback;
 const number = (value: unknown) => Number.isFinite(Number(value)) ? Number(value) : 0;
@@ -28,6 +29,7 @@ export function renderRichWidget(block: AnyBlock, exported = false): string {
   const heading = `${p.subtitle ? `<div class="rich-eyebrow">${esc(p.subtitle)}</div>` : ''}${p.title ? `<h3>${esc(p.title)}</h3>` : ''}${p.text ? `<p class="rich-description">${esc(p.text)}</p>` : ''}`;
   const image = richAssetUrl(p.imageSrc, p.imageFileName, exported);
   const items = Array.isArray(p.items) ? p.items : [];
+  if(INTERACTIVE.includes(type))return renderInteractive(block,style,heading,(src,name)=>richAssetUrl(src,name,exported));
   const audio = (url: string, fileName = '') => richAssetUrl(url, fileName, exported);
   if (SURPRISE_WIDGETS.includes(type)) return renderSurpriseWidget(block,style,heading,(src,name) => richAssetUrl(src,name,exported));
 

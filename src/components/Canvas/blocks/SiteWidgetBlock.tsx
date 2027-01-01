@@ -7,6 +7,7 @@ import { initRichWidgets } from '../../../editor/richWidgetRuntime';
 import { initHabitationRun } from '../../../editor/habitationRun';
 import { initAuroraPortal } from '../../../editor/auroraPortal';
 import { initSurpriseWidgets } from '../../../editor/surpriseWidgets';
+import { initInteractive } from '../../../editor/interactiveWidgets';
 import { initWidgetFoundation } from '../../../editor/widgetFoundationRuntime';
 import { initEditorWidget } from '../../../editor/editorWidgetRuntime';
 import { navigationBlock } from '../../../editor/pageLinks';
@@ -26,7 +27,7 @@ export default function SiteWidgetBlock({block}: {block: AnyBlock}) {
     const root = ref.current;
     const cleanups = [
       initRichWidgets(root, false), initHabitationRun(root), initAuroraPortal(root),
-      initSurpriseWidgets(root), initWidgetFoundation(root), initEditorWidget(root, block), initBuiltForms(root, true), initTimelines(root),
+      initInteractive(root), initSurpriseWidgets(root), initWidgetFoundation(root), initEditorWidget(root, block), initBuiltForms(root, true), initTimelines(root),
     ];
     return () => cleanups.forEach(cleanup => cleanup());
   }, [html, block.id]);

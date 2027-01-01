@@ -34,6 +34,11 @@ Everything runs locally on your computer. Save editable projects, export a ZIP o
 
 ## A quick look
 
+**Interactive widgets:** open **Insert → Interactive** for Palette Lab, Snippet
+Studio, Guide Finder, Terrain Atlas, Learning Path and Collection Browser.
+Search **interactive** in Premade sites to try ten examples. Each widget
+works locally with editable content and exports to static HTML.
+
 **100 premade sites:** use the top-bar **Premade sites** button to browse editable
 four-page demo websites across business, creative, hospitality, shops, learning,
 events, community, outdoors, technology and editorial subjects. The collection

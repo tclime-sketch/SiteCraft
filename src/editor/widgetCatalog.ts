@@ -9,7 +9,7 @@ export type WidgetDef = {
   label: string;
   icon: string;
   description: string;
-  category: 'Surprises' | 'Layout' | 'Navigation' | 'Marketing' | 'Commerce' | 'Content' | 'Media+' | 'Social' | 'Business' | 'Forms' | 'Data' | 'Trust' | 'Events' | 'Portfolio' | 'Utility';
+  category: 'Interactive' | 'Surprises' | 'Layout' | 'Navigation' | 'Marketing' | 'Commerce' | 'Content' | 'Media+' | 'Social' | 'Business' | 'Forms' | 'Data' | 'Trust' | 'Events' | 'Portfolio' | 'Utility';
   width: number;
   kind: WidgetKind;
   defaults: CommonWidgetProps;
@@ -33,7 +33,35 @@ const L = (type: BlockType, label: string, icon: string, description: string, ca
   }, label),
 });
 
+// Keep the full registry for opening, editing and exporting older projects.
+export const LEGACY_ONLY = new Set<BlockType>([
+  'fileUploadPlaceholder','mapPlaceholder','multiStepForm','searchFilterBar',
+  'spacerPreset','formSuccessMessage','formErrorMessage',
+  'phoneCopy','emailCopy','eventCountdown','businessFaq','eventFaq',
+]);
 export const NEW_WIDGETS: WidgetDef[] = [
+  L('paletteLab','Palette Lab','◐','Generate, lock and copy colour swatches','Interactive',960,'list',{
+    title:'Mix a palette',subtitle:'Colour workshop',text:'Lock a favourite, then shuffle the rest.',
+    items:['#14213d','#ed6a5a','#ffbf46','#b7e4c7','#7353ba'].map((color,i)=>({color,title:['Ink','Coral','Honey','Mint','Iris'][i]})),
+  }),
+  L('snippetStudio','Snippet Studio','{}','Code samples with theme switching, copy and download','Interactive',900,'list',{
+    title:'A responsive grid',subtitle:'Code samples',items:[
+      {title:'layout.css',text:'.cards {\n  display: grid;\n  gap: 1rem;\n  grid-template-columns: repeat(auto-fit, minmax(min(16rem, 100%), 1fr));\n}'},
+      {title:'index.html',text:'<section class="cards">\n  <article>Morning</article>\n  <article>Evening</article>\n</section>'},
+    ],
+  }),
+  L('guideFinder','Guide Finder','⌕','Search and expand answers in a local knowledge base','Interactive',800,'list',{
+    title:'How can we help?',items:[{title:'Start a project',text:'Choose a blank page or a starter, then give your project a name.'},{title:'Add content',text:'Drag a widget onto the page. Select it to change its text and appearance.'},{title:'Preview your work',text:'Switch between desktop, tablet and mobile widths before exporting.'}],
+  }),
+  L('terrainAtlas','Terrain Atlas','△','Explore an illustrated landscape with selectable map notes','Interactive',1000,'list',{
+    title:'Explore the valley',items:[{title:'Alder inlet',text:'A quiet curve where the river meets the trees.',x:19,y:68},{title:'North saddle',text:'The narrow divide between two valleys.',x:52,y:32},{title:'High meadow',text:'Open grassland above the last stand of pine.',x:81,y:57}],
+  }),
+  L('learningPath','Learning Path','✓','Expandable roadmap with a progress checklist','Interactive',820,'list',{
+    title:'Your first website',items:[{title:'Structure',text:'Write the page title and a short introduction.'},{title:'Style',text:'Choose a readable type scale and contrasting colours.'},{title:'Test',text:'Check links and keyboard navigation at two screen sizes.'}],
+  }),
+  L('collectionBrowser','Collection Browser','▦','Filter an image gallery by category and inspect details','Interactive',1000,'list',{
+    title:'Selected work',items:['Paper studies','Blue hour','New shapes','Soft light'].map((title,i)=>({title,subtitle:i%2?'Light':'Form',text:'Study '+(i+1),imageSrc:'',imageFileName:'',imageAlt:''})),
+  }),
   L('orbitalDeck','Orbital Deck','◉','Explore a 3D gallery with arrows, keyboard or swipe','Surprises',900,'list',{title:'Ideas in orbit.',subtitle:'A DIFFERENT PERSPECTIVE',text:'Swipe through your next possibilities.',bgColor:'#0b1026',textColor:'#f8fafc',accentColor:'#a78bfa',items:[{title:'Imagine',subtitle:'01 · DREAM',text:'Every great adventure starts with a little curiosity.',color:'#a78bfa'},{title:'Create',subtitle:'02 · BUILD',text:'Turn that spark into something only you could make.',color:'#22d3ee'},{title:'Explore',subtitle:'03 · DISCOVER',text:'There is always another world waiting.',color:'#fb7185'}]}),
   L('prismCards','Prism Cards','◇','Tap luminous 3D cards to reveal their hidden side','Surprises',900,'list',{title:'There is more to the story.',text:'Tap a prism. Discover what is behind it.',items:[{title:'Dream',subtitle:'A spark of curiosity',text:'Start small. Ask the question nobody else is asking.',color:'#8b5cf6'},{title:'Build',subtitle:'A little courage',text:'Your first attempt is not the final chapter. Make it anyway.',color:'#0891b2'},{title:'Become',subtitle:'A new perspective',text:'The extraordinary is often an ordinary idea you did not give up on.',color:'#db2777'}]}),
   L('neonSketch','Neon Sketch','✎','Paint glowing, mirrored art, undo strokes and save a PNG','Surprises',900,'simple',{title:'Leave a little light.',text:'Draw with a mouse, pen or finger. Make it yours.',bgColor:'#10152b',textColor:'#f8fafc',accentColor:'#22d3ee',inkColor:'#22d3ee',brushSize:4,mirror:true,glow:true}),
@@ -113,8 +141,8 @@ export const NEW_WIDGETS: WidgetDef[] = [
   L('paymentMethods','Payment Methods','💳','Payment method icons/list','Commerce',700,'list',{title:'Payment methods',items:[{title:'Visa'},{title:'Mastercard'},{title:'PayPal'},{title:'MB WAY'}]}),
   L('orderSteps','Order Steps','1-2-3','Purchase steps','Commerce',900,'list',{title:'How to order',items:[{title:'1. Choose',text:'Pick your product'},{title:'2. Pay',text:'Checkout securely'},{title:'3. Receive',text:'Fast delivery'}]}),
   L('productFeatures','Product Features','✓','Product features list','Commerce',420,'list',{title:'Features',items:[{title:'Feature 1'},{title:'Feature 2'},{title:'Feature 3'}]}),
-  L('variantSelector','Variant Selector','▤','Variant selector (UI)','Commerce',420,'list',{title:'Size',items:[{label:'S'},{label:'M'},{label:'L'},{label:'XL'}]}),
-  L('quantitySelector','Quantity Selector','±','Quantity selector (UI)','Commerce',260,'simple',{title:'Quantity',text:'1'}),
+  L('variantSelector','Variant Selector','▤','Choose one product option locally','Commerce',420,'list',{title:'Size',items:[{label:'S'},{label:'M'},{label:'L'},{label:'XL'}]}),
+  L('quantitySelector','Quantity Selector','±','Increase or decrease a local quantity','Commerce',260,'simple',{title:'Quantity',text:'1'}),
   L('cartSummary','Cart Summary','🧾','Cart summary (static)','Commerce',520,'list',{title:'Cart summary',items:[{title:'Product A',text:'1 × €19'},{title:'Product B',text:'2 × €10'}],subtitle:'Total: €39',buttonLabel:'Checkout',buttonUrl:'#'}),
   L('discountBanner','Discount Banner','%','Discount banner','Commerce',1000,'cta',{title:'Get 15% off your first order',text:'Code: FIRST15',buttonLabel:'Shop now',buttonUrl:'#',bgColor:'#fef3c7',textColor:'#92400e'}),
   L('bundleOffer','Bundle Offer','📦','Bundle offer','Commerce',700,'simple',{title:'Bundle & save',text:'Get 3 products for €59 (was €79)',buttonLabel:'Get bundle',buttonUrl:'#'}),
@@ -204,7 +232,7 @@ export const NEW_WIDGETS: WidgetDef[] = [
   L('contactFormAdvanced','Advanced Contact Form','✉','Contact form with more fields','Forms',700,'form',{title:'Contact us',text:'Name, email, phone, subject, message',buttonLabel:'Send'}),
   L('quoteRequestForm','Quote Request Form','🧾','Request a quote','Forms',700,'form',{title:'Request a quote',text:'Tell us about your project',buttonLabel:'Request quote'}),
   L('feedbackForm','Feedback Form','💭','Feedback form','Forms',700,'form',{title:'Feedback',text:'How was your experience?',buttonLabel:'Send feedback'}),
-  L('pollBlock','Poll (UI)','📊','Poll widget (visual)','Forms',600,'list',{title:'What do you prefer?',items:[{title:'Option A'},{title:'Option B'},{title:'Option C'}],buttonLabel:'Vote'}),
+  L('pollBlock','Local Poll','📊','Try a vote locally without sending results','Forms',600,'list',{title:'What do you prefer?',items:[{title:'Option A'},{title:'Option B'},{title:'Option C'}],buttonLabel:'Vote'}),
   L('surveyCta','Survey CTA','📝','Survey call to action','Forms',700,'cta',{title:'Help us improve',text:'Take a quick survey.',buttonLabel:'Take survey',buttonUrl:'#'}),
   L('appointmentRequestForm','Appointment Request','📅','Appointment request form','Forms',700,'form',{title:'Request an appointment',text:'Name, service, date, time',buttonLabel:'Request'}),
   L('fileUploadPlaceholder','File Upload (UI)','📎','File upload placeholder','Forms',600,'form',{title:'Upload file',text:'Accepted: PDF, JPG, PNG (visual placeholder)',buttonLabel:'Upload'}),

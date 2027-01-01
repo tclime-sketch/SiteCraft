@@ -1300,19 +1300,21 @@ function GenericWidgetFields({ block, widget }: { block: AnyBlock; widget: Widge
             <details className="prop-group" key={i} open={i === 0 || undefined}>
               <summary className="prop-group-title">{item.title || item.label || item.name || `Item ${i + 1}`}</summary>
               <WidgetTextField label={`Item ${i + 1} title`} value={item.title ?? item.label ?? item.name} onChange={(title) => setItem(i, { title })} />
-              {!CHART_WIDGETS.includes(block.type) && <WidgetTextField label="Item text" value={item.text ?? item.description ?? (item.value === undefined ? undefined : String(item.value))} multiline onChange={(text) => setItem(i, { text })} />}
+              {!CHART_WIDGETS.includes(block.type) && block.type!=='paletteLab' && <WidgetTextField label={block.type==='snippetStudio'?'Code (display only)':'Item text'} value={item.text ?? item.description ?? (item.value === undefined ? undefined : String(item.value))} multiline onChange={(text) => setItem(i, { text })} />}
+              {block.type==='paletteLab' && <Field label="Swatch"><input type="color" className="prop-color" value={item.color||'#7353ba'} onChange={e=>setItem(i,{color:e.target.value})}/></Field>}
+              {block.type==='terrainAtlas' && (['x','y'] as const).map(axis=><Field key={axis} label={axis==='x'?'Across (%)':'Down (%)'}><input type="range" min="5" max="95" value={item[axis]??50} onChange={e=>setItem(i,{[axis]:Number(e.target.value)})}/></Field>)}
               {CHART_WIDGETS.includes(block.type) && <><Field label="Value"><input className="prop-input" type="number" min={block.type === 'donutChart' ? 0 : undefined} value={item.value ?? 0} onChange={(e) => setItem(i, { value: block.type === 'donutChart' ? Math.max(0, Number(e.target.value) || 0) : Number(e.target.value) || 0 })} /></Field><Field label="Series color"><input className="prop-color" type="color" value={item.color || p.accentColor || '#6366f1'} onChange={(e) => setItem(i, { color: e.target.value })} /></Field></>}
               {['orbitalDeck','prismCards','luckyWheel'].includes(block.type) && <Field label="Card / segment color"><input type="color" className="prop-color" value={item.color || '#818cf8'} onChange={e => setItem(i,{color:e.target.value})}/></Field>}
               {block.type === 'calendarWidget' && <Field label="Event date"><input className="prop-input" type="date" value={item.date || ''} onChange={(e) => setItem(i, { date: e.target.value })} /></Field>}
               {hasItemField('subtitle') &&
-                <WidgetTextField label="Item subtitle" value={item.subtitle} onChange={(subtitle) => setItem(i, { subtitle })} />}
+                <WidgetTextField label={block.type==='collectionBrowser'?'Filter category':'Item subtitle'} value={item.subtitle} onChange={(subtitle) => setItem(i, { subtitle })} />}
               {hasItemField('caption') &&
                 <WidgetTextField label="Caption" value={item.caption} onChange={(caption) => setItem(i, { caption })} />}
               {(hasItemField('imageSrc') || block.type === 'orbitalDeck') && <WidgetImageFields image={item} onChange={(patch) => setItem(i, patch)} />}
               {['audioPlaylist', 'soundboard'].includes(block.type) && <AssetUploadField kind="audio" fileName={item.fileName} onChange={(url, fileName) => setItem(i, { url, fileName })} />}
               {mediaItemLabel
                 ? <><WidgetTextField label={mediaItemLabel} value={item.url} onChange={(url) => setItem(i, { url, fileName: '' })} />{block.type === 'videoGallery' && <div className="file-row"><button type="button" className="btn btn-secondary" onClick={() => void pickItemVideo(i)}>Choose video file</button>{item.fileName && <span className="file-name">{item.fileName}</span>}</div>}</>
-                : ![...CHART_WIDGETS,'orbitalDeck','prismCards','luckyWheel'].includes(block.type) && <PageLinkField label="Item link" value={item.url ?? ''} onChange={(url) => setItem(i, { url })} />}
+                : widget.category!=='Interactive' && ![...CHART_WIDGETS,'orbitalDeck','prismCards','luckyWheel'].includes(block.type) && <PageLinkField label="Item link" value={item.url ?? ''} onChange={(url) => setItem(i, { url })} />}
               {(hasItemField('buttonLabel') || hasItemField('buttonUrl') || block.type === 'orbitalDeck') && <>
                 <WidgetTextField label="Item button label" value={item.buttonLabel} onChange={(buttonLabel) => setItem(i, { buttonLabel })} />
                 <PageLinkField label="Item button destination" value={item.buttonUrl ?? ''} onChange={(buttonUrl) => setItem(i, { buttonUrl })} />
@@ -1323,6 +1325,7 @@ function GenericWidgetFields({ block, widget }: { block: AnyBlock; widget: Widge
           <button type="button" className="btn btn-secondary" disabled={['orbitalDeck','prismCards','luckyWheel'].includes(block.type) && items.length >= 12} onClick={() => setContent({ items: [...items, { title: `Item ${items.length + 1}` }] })}>+ Add item</button>
         </div>
       )}
+      {widget.category!=='Interactive' && <>
       {!['toggleSwitch', 'youtubeEmbed', 'orbitalDeck','prismCards','neonSketch','focusGarden', ...CHART_WIDGETS, ...AUDIO_WIDGETS].includes(block.type) && <WidgetTextField label={block.type === 'recentlyViewed' ? 'Clear history label' : 'Button label'} value={p.buttonLabel} onChange={(buttonLabel) => setContent({ buttonLabel })} />}
       {DOWNLOAD_WIDGETS.includes(block.type)
         ? <WidgetTextField label="File URL" value={p.buttonUrl || ''} onChange={buttonUrl => setContent({ buttonUrl, fileName: '' })} />
@@ -1332,6 +1335,7 @@ function GenericWidgetFields({ block, widget }: { block: AnyBlock; widget: Widge
         <PageLinkField label="Second button destination" value={p.secondaryUrl ?? ''} onChange={(secondaryUrl) => setContent({ secondaryUrl })} />
       </>}
       {![...CHART_WIDGETS,'orbitalDeck','prismCards','neonSketch','focusGarden','luckyWheel'].includes(block.type) && <WidgetImageFields image={p} onChange={setContent} />}
+      </>}
       <AlignField value={p.align || 'left'} onChange={(align) => setContent({ align })} />
       {([
         ['bgColor', 'Background', '#ffffff'],

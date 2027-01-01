@@ -27,7 +27,7 @@ try{
     assert.deepEqual(project.meta.artDirection,art);
     assert.equal(project.pages[0].blocks.filter(b=>b.siteRole==='header').length,1);
     assert.ok(project.pages[0].blocks.some(b=>b.siteRole==='hero'));
-    assert.ok(project.pages[0].blocks.some(b=>['offer','questions','process'].includes(b.siteRole)));
+    assert.ok(project.pages[0].blocks.some(b=>['offer','questions','process','interactive'].includes(b.siteRole)));
     const rendered=serializeSite(project.pages,project.meta);
     assert.ok(rendered.css.includes('--art-display:'+art.size+'px'));
     assert.ok(rendered.pages[0].html.includes('data-art-style="'+art.style+'"'));

@@ -40,7 +40,7 @@ const DIRECTIONS: DirectionRow[] = [
   ['tidy-tomorrow','boutique','minimal','center','rows','human',62,1000,48,'shelves'],
   ['local-loop','poster','masthead','stack','tiles','sans',80,1220,20,'skyline'],
   ['forma-architecture','swiss','cover','split','editorial','sans',98,1440,16,'floorplan'],
-  ['grain-photo','gallery','minimal','rule','tiles','classic',108,1360,48,'contactsheet'],
+  ['grain-photo','gallery','minimal','rule','tiles','classic',76,1360,18,'contactsheet'],
   ['paper-kite','poster','split','capsule','tiles','display',96,1280,24,'cutpaper'],
   ['soft-grid','swiss','split','split','numbered','human',86,1240,32,'dashboard'],
   ['clay-room','atelier','cover','center','shelf','book',88,1160,52,'vessels'],
@@ -65,7 +65,7 @@ const DIRECTIONS: DirectionRow[] = [
   ['form-jewellery','boutique','minimal','center','shelf','classic',106,1080,58,'jewellery'],
   ['desk-edit','ledger','split','rule','rows','mono',64,1240,24,'stationery'],
   ['slow-cycle','swiss','statement','split','editorial','sans',102,1360,32,'bicycle'],
-  ['colour-pantry','poster','masthead','stack','tiles','display',108,1320,18,'paint'],
+  ['colour-pantry','poster','masthead','split','tiles','display',86,1420,18,'paint'],
   ['bright-path','organic','split','capsule','rows','human',74,1160,32,'books'],
   ['open-language','swiss','masthead','split','tiles','sans',88,1260,30,'letters'],
   ['common-ground-yoga','organic','minimal','center','editorial','book',86,1020,58,'botanical'],
@@ -97,7 +97,7 @@ const DIRECTIONS: DirectionRow[] = [
   ['tide-and-trail','field','cover','split','editorial','serif',96,1320,42,'waves'],
   ['wild-canvas','gallery','cover','rule','tiles','sans',92,1440,12,'botanical'],
   ['camp-and-co','ledger','split','stack','numbered','mono',74,1180,28,'tent'],
-  ['ridge-routes','brutal','poster','index','rows','display',114,1380,22,'mountains'],
+  ['ridge-routes','brutal','poster','index','rows','display',78,1380,22,'mountains'],
   ['slow-islands','boutique','cover','center','editorial','book',90,1200,50,'islands'],
   ['urban-green','organic','split','capsule','tiles','human',78,1240,34,'skyline'],
   ['beyond-the-bend','swiss','statement','rule','rows','sans',98,1300,28,'bicycle'],
@@ -149,7 +149,7 @@ const BRIEFS:Record<string,[string,string]>={
   'tidy-tomorrow':['chair books vessels','story offers'],
   'local-loop':['map bicycle architecture','offers index'],
   'forma-architecture':['architecture chair skyline','index offers'],
-  'grain-photo':['camera mountains skyline','offers index'],
+  'grain-photo':['camera mountains skyline','index story'],
   'paper-kite':['letters paint stationery','offers story'],
   'soft-grid':['phone type code','offers index'],
   'clay-room':['coffee tray flowers','intro offers story'],
@@ -174,12 +174,12 @@ const BRIEFS:Record<string,[string,string]>={
   'form-jewellery':['moon orbit flowers','plate offers story'],
   'desk-edit':['notebook lamp tray','offers index'],
   'slow-cycle':['skyline map mountains','plate offers'],
-  'colour-pantry':['cutpaper textile letters','offers plate'],
+  'colour-pantry':['cutpaper textile letters','intro offers'],
   'bright-path':['letters notebook stationery','intro questions story'],
   'open-language':['books skyline map','offers index story'],
   'common-ground-yoga':['moon waves mountains','programme story plate'],
   'craft-school':['scissors textile vessels','intro programme index'],
-  'code-garden':['phone circuit dashboard','offers index story'],
+  'code-garden':['phone circuit dashboard','index story'],
   'mindful-study':['books ledger lamp','questions plate story'],
   'language-lab':['letters books newspaper','index offers'],
   'first-light-fitness':['mountains bicycle chart','programme index'],
@@ -201,23 +201,23 @@ const BRIEFS:Record<string,[string,string]>={
   'river-watch':['map botanical islands','story offers index'],
   'open-workbench':['woodwork circuit chair','intro programme story index'],
   'kindred-volunteers':['skyline botanical map','offers story'],
-  'common-map':['skyline architecture bicycle','index offers story'],
+  'common-map':['skyline architecture bicycle','offers story'],
   'wayward-paths':['mountains river tent','index offers plate'],
   'tide-and-trail':['islands mountains map','offers story'],
-  'wild-canvas':['mountains river camera','offers index'],
+  'wild-canvas':['mountains river camera','story index'],
   'camp-and-co':['map backpack mountains','questions index'],
-  'ridge-routes':['map tent river','offers story'],
+  'ridge-routes':['map tent river','index story'],
   'slow-islands':['waves architecture table','story offers'],
   'urban-green':['botanical seeds flowers','intro offers story'],
   'beyond-the-bend':['map skyline mountains','offers plate'],
   'under-stars':['tent moon mountains','index offers'],
-  'signal-stack':['phone dashboard circuit','offers plate story'],
-  'quiet-cloud':['chart circuit phone','questions index story'],
+  'signal-stack':['phone dashboard circuit','offers story'],
+  'quiet-cloud':['chart circuit phone','index story'],
   'pixel-pilot':['wireframe code chart','offers index'],
-  'byte-size':['dashboard notebook circuit','index questions plate'],
+  'byte-size':['dashboard notebook circuit','index questions'],
   'northstar-data':['ledger dashboard notebook','plate offers index'],
   'human-interface':['phone notebook code','intro offers'],
-  'open-manual':['books ledger code','index questions story'],
+  'open-manual':['books ledger code','index story'],
   'launch-pad':['dashboard phone chart','offers story index'],
   'circuit-workshop':['code tools phone','index programme'],
   'margin-notes':['books notebook coffee','intro offers plate'],
@@ -271,6 +271,17 @@ export function siteArtCss(input?: ArtDirection) {
 // All selectors are opt-in. CSS variables drive personality while content,
 // links, skins and export stay in the canonical widget renderer.
 const ART_RULES=`
+.sc-site-design[data-art-style="press"] .ix-land{filter:sepia(.85)}
+.sc-site-design[data-art-style="gallery"] .ix{background:transparent!important;border:0;padding:0}
+.sc-site-design[data-art-style="gallery"] .ix-wall summary{list-style:none;padding:10px 0}
+.sc-site-design[data-art-style="gallery"] .ix-wall summary:after{content:" +";float:right}
+.sc-site-design[data-art-style="gallery"] .ix-wall details[open] summary:after{content:" −"}
+.sc-site-design[data-art-style="gallery"] .ix-wall summary img{border-radius:0}
+.sc-site-design[data-art-nav="rule"][data-art-hero="minimal"] .ix-wall{grid-template-columns:repeat(auto-fit,minmax(min(345px,100%),1fr))}
+.sc-site-design[data-art-style="ledger"] .ix{border-radius:0;border-inline:none}
+.sc-site-design[data-art-style="swiss"] .ix{border:0;border-radius:32px}
+.sc-site-design[data-art-style="terminal"] .ix-step summary{font-family:monospace}
+.sc-site-design[data-art-style="brutal"] .ix{border-radius:0}
 .sc-site-design.sb-page{padding:0!important}
 .sc-site-design .sb-canvas{max-width:var(--art-width)!important;padding:var(--art-inset)!important;gap:var(--art-gap)!important;counter-reset:offer}
 .sc-site-design .sc-widget-root{font-family:var(--art-body)!important;color:var(--sc-text);overflow-wrap:anywhere}

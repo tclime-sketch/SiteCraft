@@ -10,6 +10,7 @@ import Icon from '../UI/Icon';
 export default function PremadePicker({onClose}:{onClose:()=>void}) {
   const ref=useRef<HTMLDialogElement>(null);
   const [selected,setSelected]=useState(PREMADE_SITES[0].id);
+  const current=PREMADE_SITES.find(site=>site.id===selected)!;
   const [pageIndex,setPageIndex]=useState(0);
   const [width,setWidth]=useState(820);
   const [query,setQuery]=useState('');
@@ -33,7 +34,7 @@ export default function PremadePicker({onClose}:{onClose:()=>void}) {
   useEffect(()=>{ref.current?.showModal();},[]);
   return <dialog ref={ref} className="studio-dialog premade-dialog" aria-labelledby="premade-title" onCancel={e=>{e.preventDefault();onClose();}}>
     <h2 id="premade-title"><Icon name="home"/>Premade sites</h2>
-    <p>{PREMADE_SITES.length} fictional four-page websites, each with a specified typographic direction, navigation, hero, section treatment and subject-specific illustration. Every section remains an editable widget. No live bookings, checkout or form services are connected.</p>
+    <p>{PREMADE_SITES.length} editable four-page websites. Search “interactive” for palettes, maps, collections and guides. These fictional demos have no live bookings, checkout or form services.</p>
     <div className="premade-filters">
       <label>Search<input className="prop-input" aria-label="Search premade sites" placeholder="Brand, industry, theme or composition…" value={query} onChange={e=>{setQuery(e.target.value);setListPage(0);}}/></label>
       <label>Site type<select className="prop-input" aria-label="Premade site type" value={category} onChange={e=>{setCategory(e.target.value);setListPage(0);}}>{['All types',...new Set(PREMADE_SITES.map(s=>s.family||'Original collection'))].map(value=><option key={value}>{value}</option>)}</select></label>
@@ -55,11 +56,11 @@ export default function PremadePicker({onClose}:{onClose:()=>void}) {
     </nav>}
     {!filtered.length&&<p>No sites match these filters. Try another search or choose All types.</p>}
     <div className="studio-actions">
-      <p className="premade-direction-label">{PREMADE_SITES.find(s=>s.id===selected)?.name} · {SITE_DIRECTIONS[selected].label} · {SITE_DIRECTIONS[selected].hero} hero · {SITE_DIRECTIONS[selected].cards} sections</p>
+      <p className="premade-direction-label">{current.name} · {compositionLabel(current)}</p>
       <label>Preview page<select className="prop-input" aria-label="Premade preview page" value={pageIndex} onChange={e=>setPageIndex(Number(e.target.value))}>{project.pages.map((p,i)=><option value={i} key={p.id}>{p.name}</option>)}</select></label>
       <label>Preview width<select className="prop-input" value={width} onChange={e=>setWidth(Number(e.target.value))}><option value={1100}>Desktop</option><option value={820}>Tablet</option><option value={390}>Mobile</option></select></label>
     </div>
-    <div className="premade-preview-scroll"><iframe key={`${selected}-${pageIndex}-${width}`} title="Premade site preview" sandbox="allow-scripts" style={{width,height:480,border:0,display:'block',margin:'0 auto'}} srcDoc={documents[pageIndex]?.html||documents[0].html}/></div>
+    <div className="premade-preview-scroll"><iframe key={`${selected}-${pageIndex}-${width}`} title="Premade site preview" sandbox="allow-scripts allow-downloads" style={{width,height:480,border:0,display:'block',margin:'0 auto'}} srcDoc={documents[pageIndex]?.html||documents[0].html}/></div>
     <div className="studio-actions">
       <button className="btn btn-primary" disabled={!filtered.some(s=>s.id===selected)} onClick={()=>{
         const state=useEditorStore.getState();

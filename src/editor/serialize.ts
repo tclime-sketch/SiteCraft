@@ -15,6 +15,8 @@ import { initHabitationRun } from './habitationRun';
 import { initAuroraPortal } from './auroraPortal';
 import { initSurpriseWidgets, SURPRISE_WIDGETS } from './surpriseWidgets';
 import surpriseWidgetCss from '../styles/surpriseWidgets.css?raw';
+import interactiveCss from '../styles/interactiveWidgets.css?raw';
+import {INTERACTIVE, initInteractive} from './interactiveWidgets';
 import widgetFoundationCss from '../styles/widgetFoundation.css?raw';
 import widgetIdentityCss from '../styles/widgetIdentities.css?raw';
 import { hasWidgetDesign, foundationCss } from './widgetFoundation';
@@ -1118,6 +1120,7 @@ function buildPageHtml(page: SitePageLike, all: SitePageLike[], cssFile: string,
   ${blocks.some(block => block.type === 'dinosaurGame') ? `<script>(${initHabitationRun.toString()})(document);</script>` : ''}
   ${blocks.some(block => block.type === 'auroraPortal') ? `<script>(${initAuroraPortal.toString()})(document);</script>` : ''}
   ${blocks.some(block => SURPRISE_WIDGETS.includes(block.type)) ? `<script>(${initSurpriseWidgets.toString()})(document);</script>` : ''}
+  ${blocks.some(block => INTERACTIVE.includes(block.type)) ? `<script>(${initInteractive.toString()})(document);</script>` : ''}
 </body>
 </html>
 `;
@@ -1130,6 +1133,7 @@ ${widgetEffectsCss}
 ${richWidgetCss}
 ${widgetDesignCss}
 ${surpriseWidgetCss}
+${interactiveCss}
 *, *::before, *::after { box-sizing: border-box; }
 html, body { margin: 0; padding: 0; }
 button, input, select, textarea { font: inherit; color: inherit; }

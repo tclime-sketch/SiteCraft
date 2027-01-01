@@ -7,6 +7,7 @@ import type { AnyBlock, BlockType } from '../types/blocks';
 import { SITE_SEEDS, type SiteSeed } from './siteCatalogue';
 import { SITE_DIRECTIONS, SITE_FONTS, type ArtDirection } from './siteArtDirection';
 import { brandIllustration } from './brandIllustrations';
+import { collectionArt } from './collectionArt';
 
 type Section = { title: string; text: string };
 export type SiteDefinition = {
@@ -115,8 +116,16 @@ function directionLayout(art:ArtDirection):SiteDefinition['layout'] {
   return art.style==='organic'?'grid2':'grid3';
 }
 export const PREMADE_SITES: SiteDefinition[]=[...ORIGINAL_SITES,...SITE_SEEDS.map(siteFromSeed)].map(site=>({...site,layout:directionLayout(SITE_DIRECTIONS[site.id])}));
+export const INTERACTIVE_SITES:Record<string,string>={
+  'grain-photo':'Collection Browser','wild-canvas':'Collection Browser',
+  'common-map':'Terrain Atlas','ridge-routes':'Terrain Atlas + Learning Path',
+  'open-manual':'Guide Finder','quiet-cloud':'Guide Finder',
+  'byte-size':'Snippet Studio','signal-stack':'Snippet Studio',
+  'colour-pantry':'Palette Lab','code-garden':'Learning Path + Snippet Studio',
+};
 export function compositionLabel(site:SiteDefinition) {
   const art=SITE_DIRECTIONS[site.id];
+  if(INTERACTIVE_SITES[site.id])return `${art.label} · Interactive: ${INTERACTIVE_SITES[site.id]}`;
   return `${art.label} · ${art.hero} / ${art.cards}`;
 }
 
@@ -151,9 +160,52 @@ export function premadeProject(id: string) {
   const picture=(index:number)=>role(block('image',{src:artwork(index),fileName:'',alt:`Illustration for ${site.name}`},true),'cover');
   const sectionHeading=(value:string)=>role(block('heading',{text:value,level:2},true),'offers-heading');
   const eyebrow=(value:string)=>role(block('text',{text:value,fontSize:11,color:theme.tokens.text},true),'eyebrow');
+  const interactive=(type:BlockType,props:Record<string,unknown>)=>role(block(type,props,true),'interactive');
+  const collection=(mono:boolean)=>interactive('collectionBrowser',{
+    title:mono?'Contact sheets':'Field studies',subtitle:mono?'Monochrome archive':'Six illustrated landscapes',
+    items:(mono?['Arcade','Still water','The passage','Out of town','West façade','Last light']:['Amber dawn','Alder bend','Blue hour','Late summer','The high pass','October light']).map((name,i)=>({
+      title:name,subtitle:mono?(i%2?'Land':'Architecture'):['Morning','River','Evening'][i%3],
+      text:`Plate 0${i+1} · ${mono?'Light and shadow in black and white':'Landscape in four colours'} · ${site.name}`,
+      imageSrc:collectionArt(i,mono),imageAlt:`${name}, ${mono&&i%2===0?'an archway in shadow':'a river below mountain peaks'}`,
+    })),
+  });
+  const path=()=>interactive('learningPath',{title:'Build a one-page field guide',subtitle:'Three exercises · Progress resets on reload',items:[
+    {title:'Mark up an observation',text:'Write a heading, a location and a paragraph. Wrap the entry in an <article> and use <time> for the date.'},
+    {title:'Make a responsive grid',text:'Use the CSS example below to arrange several entries. Shrink the window until the cards stack.'},
+    {title:'Check the reading order',text:'Tab through the links and check that focus is visible. Zoom in and look for clipped text.'},
+  ]});
+  const atlas=(history:boolean)=>interactive('terrainAtlas',{title:history?'The river district':'Traverse 01 / Echo Valley',subtitle:history?'A fictional walking archive':'Route study · Fictional',items:history?[
+    {title:'Ferry steps',x:18,y:79,text:'Before the bridge, the ferry landing was the market’s front door. Look for the steps cut into the bank.'},
+    {title:'Mill bend',x:43,y:43,text:'The long bend gave the mill its name. A narrow leat once ran behind the brick workshops.'},
+    {title:'Orchard lane',x:75,y:25,text:'The road follows the edge of the old orchard. Garden walls still divide the former planting rows.'},
+  ]:[
+    {title:'River approach',x:26,y:68,text:'Reading contours: broad spaces between lines suggest a gentler slope.'},
+    {title:'Exposed ridge',x:36,y:24,text:'Closely packed contours mark steeper terrain. What alternatives would you discuss with a local guide?'},
+    {title:'Eastern basin',x:80,y:54,text:'A valley can hide changes in weather. Use verified local information for real outings.'},
+  ]});
   const hero=()=>{
     const copy=role(text(site.intro),'hero-copy');
     const action=role(block('button',{text:site.action,label:site.action,url:`page:${ids.detail}`,bgColor:theme.tokens.primary,textColor:theme.tokens.text},true),'hero-action');
+    switch(site.id){
+      case 'colour-pantry':return [interactive('paletteLab',{title:'The mixing bench',subtitle:'Studio tools / 01',text:'Lock a colour, shuffle the others, or select a hex value to copy it.'}),title(site.tagline)];
+      case 'grain-photo':return [title(site.tagline),collection(true)];
+      case 'wild-canvas':return [collection(false),title(site.tagline),copy];
+      case 'ridge-routes':return [atlas(false),title(site.tagline),interactive('learningPath',{title:'Before leaving',subtitle:'Planning prompts · Progress resets on reload',items:site.sections})];
+      case 'common-map':return [title(site.tagline),atlas(true),eyebrow('From the archive')];
+      case 'code-garden':return [eyebrow('Workshop / HTML + CSS'),title(site.tagline),path(),interactive('snippetStudio',{title:'Starter files'})];
+      case 'byte-size':return [interactive('snippetStudio',{title:'Snippet workbench',subtitle:'Local examples · Display only'}),title(site.tagline),action];
+      case 'signal-stack':return [title(site.tagline),copy,interactive('snippetStudio',{title:'Interface notes',subtitle:'From the studio',items:[
+        {title:'focus.css',text:':focus-visible {\n  outline: 3px solid currentColor;\n  outline-offset: 4px;\n}'},
+        {title:'motion.css',text:'@media (prefers-reduced-motion: reduce) {\n  .card { transition: none; }\n}'},
+      ]})];
+      case 'open-manual':return [title(site.tagline),interactive('guideFinder',{title:'',items:[
+        {title:'How do I start a page?',text:'Choose a single-column layout. Add one heading, a paragraph and a link. Preview the page before adding more sections.'},
+        {title:'How do I reuse a section?',text:'Select the widgets together and save them as a component. Linked instances follow edits to the master.'},
+        {title:'What is a breakpoint?',text:'A width at which the design changes. Use the mobile canvas to check the order and visibility of each block.'},
+        {title:'What should I export?',text:'Use a full site for multiple pages. Single-file HTML captures just the selected page.'},
+      ]})];
+      case 'quiet-cloud':return [title(site.tagline),interactive('guideFinder',{title:'Workspace handbook',subtitle:'Local search · No account required',items:site.sections}),action];
+    }
     switch(art.hero){
       case 'statement':return [eyebrow(site.category+' / '+site.name),title(site.tagline),copy,action];
       case 'minimal':

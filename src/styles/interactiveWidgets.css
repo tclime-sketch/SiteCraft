@@ -1,0 +1,55 @@
+.ix {
+  container-type:inline-size; min-width:0; padding:clamp(14px,3%,36px);
+  border-radius:18px; font:16px/1.5 system-ui,sans-serif; overflow-wrap:anywhere;
+  border:1px solid color-mix(in srgb,currentColor 18%,transparent);
+  --ix-line:color-mix(in srgb,currentColor 24%,transparent);
+}
+.sc-token-theme .ix {background:var(--sc-surface)!important;color:var(--sc-text)!important;--rich-accent:var(--sc-primary)!important}
+.ix [hidden]{display:none!important}
+.ix h3 {font-size:clamp(26px,5cqi,64px);line-height:1.04;letter-spacing:-.04em;margin:8px 0 20px;text-wrap:balance}
+.ix p {margin:8px 0 18px;white-space:pre-line}
+.ix .rich-eyebrow,.ix small,.ix output {font:12px/1.5 monospace;letter-spacing:.04em}
+.ix .rich-eyebrow {text-transform:uppercase}
+.ix output:not(:empty),.ix small {display:block;margin-top:12px}
+.ix .ix-tools {display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:16px 0}
+.ix button,.ix input[type=search] {
+  color:inherit;background:transparent;border:1px solid var(--ix-line);border-radius:24px;
+  padding:9px 16px;font:600 14px/1.4 system-ui,sans-serif;cursor:pointer;max-width:100%;
+  white-space:normal;overflow-wrap:anywhere;
+}
+.ix button:hover,.ix summary:hover{background:color-mix(in srgb,currentColor 9%,transparent)}
+.ix button[aria-pressed=true]{background:#181b28;color:#fff;border-color:#9094ab}
+.ix :focus-visible {outline:3px solid var(--rich-accent);outline-offset:3px}
+.ix input[type=search]{width:100%;padding:18px 24px;font-size:18px;cursor:text;margin-bottom:16px;background:color-mix(in srgb,currentColor 5%,transparent)}
+.ix input::placeholder{color:inherit;opacity:.76}
+.ix details{border-top:1px solid var(--ix-line);min-width:0}
+.ix summary{cursor:pointer;padding:18px 0;font-weight:650}
+.ix details p{max-width:70ch;text-align:left}
+.ix-colours{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(126px,100%),1fr));gap:5px}
+.ix-colours>div{display:grid;gap:8px;justify-items:center;min-width:0}
+.ix .ix-sample{height:clamp(100px,28cqi,380px);width:100%;border-radius:9px}
+.ix [data-copy]{font-family:monospace;user-select:text}
+.ix-stage{padding:clamp(10px,6cqi,80px);background:linear-gradient(125deg,#73daca,var(--rich-accent),#ef9ecd);border-radius:14px}
+.ix-editor{background:#121826;color:#d4f7eb;border-radius:12px;box-shadow:0 12px 30px #12182655;padding:16px;text-align:left}
+.ix-light .ix-editor{background:#fff;color:#161c32}
+.ix-editor .ix-tools{margin:0;padding-bottom:12px;border-bottom:1px solid var(--ix-line)}
+.ix-editor pre{white-space:pre-wrap;overflow-wrap:anywhere;tab-size:2;margin:20px 0;font:clamp(13px,2.1cqi,23px)/1.65 monospace;user-select:text}
+.ix .ix-land{position:relative;background:radial-gradient(ellipse at 34% 30%,#54865c,transparent 36%),radial-gradient(ellipse at 80% 75%,#627e50,transparent 33%),#0a3841;border-radius:12px}
+.ix-land svg{width:100%;height:clamp(240px,45cqi,540px);display:block}
+.ix .ix-land button{position:absolute;transform:translate(-50%,-50%);padding:0;width:38px;height:38px;background:#fff;color:#102f34;border:2px solid #163b36;border-radius:100%;box-shadow:0 0 0 6px #ffffff38}
+.ix .ix-land button[aria-pressed=true]{background:#fcdb66;color:#14251e;box-shadow:0 0 0 9px #fcdb6644}
+.ix progress{width:100%;height:14px;accent-color:var(--rich-accent)}
+.ix-step{display:flex;align-items:baseline;gap:16px;margin-top:14px}
+.ix-step input{width:22px;height:22px;accent-color:var(--rich-accent);flex:none;cursor:pointer}
+.ix-step details{flex:1}
+.ix-step input:checked+details summary{text-decoration:line-through}
+.ix-wall{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(220px,100%),1fr));gap:18px}
+.ix-wall summary img,.ix-print{display:block;width:100%;aspect-ratio:4/3;object-fit:contain;margin-bottom:12px;border-radius:6px}
+.ix-print{background:repeating-radial-gradient(circle at 30% 16%,#faedd4 0 9%,#30354f 9% 15%,#f28262 15% 23%);filter:hue-rotate(var(--angle))}
+@container (max-width:420px){
+  .ix-colours{grid-template-columns:1fr}
+  .ix-colours>div{grid-template-columns:minmax(0,1fr) auto auto;align-items:center}
+  .ix-colours strong{grid-column:1/-1}
+  .ix .ix-sample{height:64px;grid-row:2}
+  .ix button{padding:9px}
+}

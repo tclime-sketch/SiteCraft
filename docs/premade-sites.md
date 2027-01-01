@@ -9,6 +9,7 @@ and Contact. The original six sites remain at the start of the library.
 ## Find a site
 
 - Search by brand, subject, theme or composition name.
+- Search **interactive** to see the ten sites below, or enter a widget name.
 - Filter by personality, site family, light/dark appearance or one/two/three-column and
   hero/cards layout.
 - Browse 12 results at a time. The 100 entries are paginated rather than
@@ -21,7 +22,37 @@ and Contact. The original six sites remain at the start of the library.
 When filters hide the selected preview, it remains visible with an explanatory
 message, but insertion is disabled until the selection matches the filters again.
 
-## More than recolours
+## Interactive sites
+
+Use **Insert → Interactive** to add these widgets to any project. Edit the
+items in Properties, then try the visitor controls in Preview.
+
+| Widget | Examples | What visitors can do |
+| --- | --- | --- |
+| Palette Lab | Colour Pantry | Lock colours, shuffle the remaining swatches, copy hex codes and reset. |
+| Snippet Studio | Byte Size, Signal Stack, Code Garden | Switch files and backgrounds, copy code or save a text file. Code is displayed as text and never executed. |
+| Guide Finder | Open Manual, Quiet Cloud | Search titles and answers locally and expand matching articles. |
+| Terrain Atlas | Common Map, Ridge Routes | Select numbered locations or names to read notes on an illustrated landscape. Marker positions are editable percentages. The map is fictional and unsuitable for navigation. |
+| Learning Path | Code Garden, Ridge Routes | Expand steps and check them off to update a progress bar. Progress resets on reload. |
+| Collection Browser | Grain House, Wild Canvas | Filter by category and expand images to read their captions. Replace the included prints with your own images in Properties. |
+
+Visitor interactions are temporary. Copying can require permission from the
+browser; when unavailable, the widget selects the text for manual copying.
+
+### Changes to the Insert menu
+
+Older projects keep their widgets and export support. The following entries
+are retired from the widget and component pickers:
+
+- File Upload (UI), Map Placeholder, Multi-step Form (UI), Search + Filter (UI).
+  Use the map, form builder, Guide Finder or Collection Browser where appropriate.
+  File uploads require a separate service.
+- Spacer Preset, Form Success Message and Form Error Message. Use Spacer or
+  configure the messages on your contact form.
+- Phone Copy and Email Copy. Use Copy to Clipboard with your preferred text.
+- Event Countdown, Business FAQ and Event FAQ. Use Countdown Timer or FAQ.
+
+## Design and layout
 
 The 94 new brands have original names, taglines, introductions, offerings and
 editorial perspectives. Their copy covers consulting, architecture, craft,
@@ -68,6 +99,7 @@ host or new runtime dependency is needed.
 ```sh
 node tests/premade-sites.mjs
 node tests/site-personality.mjs
+node tests/interactive.mjs
 node tests/premade-browser.mjs
 node tests/super.mjs
 ```

@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { WIDGETS } from '../../editor/blockRegistry';
-import { NEW_WIDGETS } from '../../editor/widgetCatalog';
+import { NEW_WIDGETS, LEGACY_ONLY } from '../../editor/widgetCatalog';
 import WidgetItem from './WidgetItem';
 import type { BlockType } from '../../types/blocks';
 import { AUDIO_WIDGETS } from '../../editor/richWidgets';
@@ -16,13 +16,13 @@ type Group = {
 };
 
 const extraCats = (() => {
-  const order = ['Surprises','Layout','Navigation','Marketing','Commerce','Content','Social','Business','Forms','Data','Trust','Events','Portfolio','Utility'];
+  const order = ['Interactive','Surprises','Layout','Navigation','Marketing','Commerce','Content','Social','Business','Forms','Data','Trust','Events','Portfolio','Utility'];
   const icons: Record<string,string> = {Surprises:'grid',Layout:'layers',Navigation:'navigation',Marketing:'megaphone',Commerce:'cart',Content:'file','Media+':'image',Social:'message',Business:'briefcase',Forms:'mail',Data:'chart',Trust:'shield',Events:'calendar',Portfolio:'user',Utility:'settings'};
   return order.map((name) => ({
     id: 'new-' + name.toLowerCase().replace(/[^a-z0-9]+/g,'-'),
     label: name,
-    icon: icons[name] || '•',
-    items: NEW_WIDGETS.filter((w)=>w.category===name).map((w)=>w.type as BlockType),
+    icon: icons[name] || 'grid',
+    items: NEW_WIDGETS.filter(w=>w.category===name&&!LEGACY_ONLY.has(w.type)).map(w=>w.type),
   })).filter((c)=>c.items.length>0);
 })();
 

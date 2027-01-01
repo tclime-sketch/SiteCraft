@@ -6,6 +6,7 @@ export type BlockType =
   | 'focusGarden'
   | 'luckyWheel'
   | 'auroraPortal'
+  | 'paletteLab' | 'snippetStudio' | 'guideFinder' | 'terrainAtlas' | 'learningPath' | 'collectionBrowser'
   | 'vinylPlayer'
   | 'soundboard'
   | 'columnChart'
@@ -550,6 +551,8 @@ export type PriceMenuProps = { title: string; items: { name: string; price: stri
 export type InfoListProps = { title: string; items: { icon: string; label: string; value: string }[]; };
 
 export type WidgetItemContent = {
+  x?: number;
+  y?: number;
   title?: string;
   label?: string;
   name?: string;
@@ -597,6 +600,12 @@ export type BlockPropsMap = {
   focusGarden: CommonWidgetProps;
   luckyWheel: CommonWidgetProps;
   auroraPortal: CommonWidgetProps;
+  paletteLab: CommonWidgetProps;
+  snippetStudio: CommonWidgetProps;
+  guideFinder: CommonWidgetProps;
+  terrainAtlas: CommonWidgetProps;
+  learningPath: CommonWidgetProps;
+  collectionBrowser: CommonWidgetProps;
   vinylPlayer: CommonWidgetProps;
   soundboard: CommonWidgetProps;
   columnChart: CommonWidgetProps;
