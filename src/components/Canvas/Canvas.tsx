@@ -10,6 +10,7 @@ import Icon from '../UI/Icon';
 import SelectionToolbar from './SelectionToolbar';
 import { tokenVariables, tokenRules } from '../../editor/designTokens';
 import { responsiveBlock, responsiveCss } from '../../editor/responsive';
+import { siteArtCss, artAttributes } from '../../editor/siteArtDirection';
 
 export default function Canvas() {
   const sourceBlocks = useEditorStore((s) => s.blocks);
@@ -24,6 +25,7 @@ export default function Canvas() {
   const selectBlock = useEditorStore((s) => s.selectBlock);
   const page = useEditorStore((s) => s.page);
   const design = useEditorStore(s => s.meta.design);
+  const artDirection = useEditorStore(s => s.meta.artDirection);
   const updatePage = useEditorStore(s => s.updatePage);
   const layout = pageLayout(page.layout);
 
@@ -74,7 +76,7 @@ export default function Canvas() {
 
   return (
     <section className="canvas-panel">
-      <style>{widgetCss}{tokenRules}{responsiveCss([{ blocks: sourceBlocks, page }], breakpoint, showHidden)}</style>
+      <style>{widgetCss}{tokenRules}{siteArtCss(artDirection).replace(/@media\s*\(max-width:\s*(\d+)px\)/g,'@container site-viewport (max-width: $1px)').replace(/(-?(?:\d+(?:\.\d+)?|\.\d+))vw\b/g,'calc($1 * var(--site-vw,10px))')}{responsiveCss([{ blocks: sourceBlocks, page }], breakpoint, showHidden)}</style>
       <div className="canvas-header">
         <div>
           <h2 className="canvas-title">Page</h2>
@@ -90,7 +92,7 @@ export default function Canvas() {
       </div>
       <SelectionToolbar />
       <div className="canvas-scroll">
-        <div className={`canvas-page-viewport sb-page ${design.enabled ? 'sc-token-theme' : ''}`} style={{ ...(design.enabled ? tokenVariables(design[design.active]) : {}), ...(breakpoint !== 'desktop' ? { width: breakpoint === 'mobile' ? 390 : 820, minWidth: breakpoint === 'mobile' ? 390 : 820, maxWidth: breakpoint === 'mobile' ? 390 : 820 } : {}) } as CSSProperties}>
+        <div className={`canvas-page-viewport sb-page ${design.enabled ? 'sc-token-theme' : ''} ${artDirection?'sc-site-design':''}`} {...artAttributes(artDirection)} style={{ ...(design.enabled ? tokenVariables(design[design.active]) : {}), ...(breakpoint !== 'desktop' ? { width: breakpoint === 'mobile' ? 390 : 820, minWidth: breakpoint === 'mobile' ? 390 : 820, maxWidth: breakpoint === 'mobile' ? 390 : 820 } : {}) } as CSSProperties}>
         <div
           id="canvas-surface"
            className={`canvas-surface freeform sb-canvas sb-layout ${page.useGlobalWidgetColors ? 'sb-global-widget-theme' : ''} ${isDarkColor(page.backgroundColor) ? 'sb-dark-page' : ''} ${isOver ? 'is-over' : ''}`}

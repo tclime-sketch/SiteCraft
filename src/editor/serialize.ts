@@ -29,6 +29,7 @@ import { renderBuiltForm, initBuiltForms } from './forms';
 import { normalizedTimeline, initTimelines } from './timeline';
 import { responsiveCss, scalableFonts } from './responsive';
 import { pageSeo, seoFiles } from './seo';
+import { siteArtCss, artAttributes } from './siteArtDirection';
 
 function escapeHtml(value: string): string {
   return value
@@ -282,7 +283,8 @@ function renderCodeBlock(p:any): string {
 }
 function renderNavLinks(p:any): string {
   const items = Array.isArray(p.items)?p.items:[]; const justify = ({left:'flex-start',center:'center',right:'flex-end'} as any)[p.align] || 'center';
-  return `<nav class="sb-nav" style="justify-content:${justify};background:${escapeAttr(p.bgColor||'#fff')};">${items.map((it:any)=>`<a class="sb-nav-link" href="${escapeAttr(sanitizeUrl(it.url||'#'))}" target="_blank" rel="noopener noreferrer" style="color:${escapeAttr(p.textColor||'#1f2937')};">${escapeHtml(String(it.label||'Link'))}</a>`).join('')}</nav>`;
+  const brand=p.brandLabel?`<a class="sb-brand" href="${escapeAttr(sanitizeUrl(p.brandUrl||'page:'))}">${escapeHtml(String(p.brandLabel))}${p.brandCaption?`<small>${escapeHtml(String(p.brandCaption))}</small>`:''}</a>`:'';
+  return `<nav class="sb-nav" style="justify-content:${justify};background:${escapeAttr(p.bgColor||'#fff')};">${brand}${items.map((it:any)=>`<a class="sb-nav-link" href="${escapeAttr(sanitizeUrl(it.url||'#'))}" target="_blank" rel="noopener noreferrer" style="color:${escapeAttr(p.textColor||'#1f2937')};">${escapeHtml(String(it.label||'Link'))}</a>`).join('')}</nav>`;
 }
 function renderFooter(p:any): string {
   const links = Array.isArray(p.links)?p.links:[];
@@ -692,7 +694,7 @@ function renderPlacedBlock(block: AnyBlock): string {
   const delay = Math.max(0, Math.min(3600000, Number(block.appearAfterMs) || 0));
   const inner = renderWidgetContent(block);
   const visibility = `${block.visibility?.mobile === false ? ' sb-hide-mobile' : ''}${block.visibility?.tablet === false ? ' sb-hide-tablet' : ''}`;
-  return `<div class="sb-placed sc-widget-root${anim}${visibility}${delay ? ' sb-waiting' : ''}" id="${escapeAttr(block.id)}" data-widget="${escapeAttr(block.type)}" data-block-id="${escapeAttr(block.id)}" data-appear-after="${delay}" style="${escapeAttr(style + foundationCss(block))}"${motionAttr}>${inner}</div>`;
+  return `<div class="sb-placed sc-widget-root${anim}${visibility}${delay ? ' sb-waiting' : ''}" id="${escapeAttr(block.id)}"${block.siteRole?` data-site-role="${escapeAttr(block.siteRole)}"`:''} data-widget="${escapeAttr(block.type)}" data-block-id="${escapeAttr(block.id)}" data-appear-after="${delay}" style="${escapeAttr(style + foundationCss(block))}"${motionAttr}>${inner}</div>`;
 }
 
 function renderWidgetContent(block: AnyBlock): string {
@@ -1453,7 +1455,7 @@ export function siteCss(): string { return cachedSiteCss ??= scalableFonts(build
 `; }
 
 export function serializeSite(pages: SitePageLike[], meta?: ProjectMeta): { css: string; pages: { fileName: string; html: string }[]; files: { fileName: string; content: string }[] } {
-  const css = siteCss() + tokenCss(meta?.design) + responsiveCss(pages);
+  const css = siteCss() + tokenCss(meta?.design) + siteArtCss(meta?.artDirection) + responsiveCss(pages);
   const htmlPages = pages.map((p, i) => {
     const fileName = pageFileName(p,i,pages), seo = pageSeo(p,fileName,i,meta?.seo);
     return {
@@ -1461,6 +1463,7 @@ export function serializeSite(pages: SitePageLike[], meta?: ProjectMeta): { css:
     html: buildPageHtml(p, pages, 'styles.css', meta)
       .replace('<html lang="en">', `<html lang="en"${meta?.design.enabled ? ` data-theme="${meta.design.active}"` : ''}>`)
       .replace('class="sb-page', `class="${meta?.design.enabled ? 'sc-token-theme ' : ''}sb-page`)
+      .replace(/<main class="([^"]*)">/,(_,classes)=>`<main class="${classes}${meta?.artDirection?' sc-site-design':''}"${Object.entries(artAttributes(meta?.artDirection)).map(([k,v])=>` ${k}="${v}"`).join('')}>`)
       .replace('lang="en"', `lang="${seo.language}"`)
       .replace(/<title>[^<]*<\/title>/, () => `<title>${seo.title}</title>${seo.tags}`),
   }});

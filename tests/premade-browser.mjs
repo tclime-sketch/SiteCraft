@@ -15,7 +15,7 @@ try{
     const project=premadeProject(definition.id);
     const pages=previewDocuments(project.pages,false,project.meta);
     for(let i=0;i<pages.length;i++)await writeFile(`${output}/${definition.id}-${i}.html`,pages[i].html);
-    manifest.push({id:definition.id,name:definition.name,pages:pages.length,composition:definition.composition?.id||'original'});
+    manifest.push({id:definition.id,name:definition.name,pages:pages.length,composition:project.meta.artDirection.style});
   }
   await writeFile(output+'/manifest.json',JSON.stringify(manifest));
   const linked=premadeProject('ledger-lane'),exported=serializeSite(linked.pages,linked.meta);

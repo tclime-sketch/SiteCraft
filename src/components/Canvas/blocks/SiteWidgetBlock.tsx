@@ -31,6 +31,7 @@ export default function SiteWidgetBlock({block}: {block: AnyBlock}) {
     return () => cleanups.forEach(cleanup => cleanup());
   }, [html, block.id]);
   return <div ref={ref} className="site-widget-content sb-placed sc-widget-root"
+    data-site-role={block.siteRole}
     data-widget={block.type} style={{ ...foundationVariables(block), ...overrideVariables(block) } as CSSProperties}
     dangerouslySetInnerHTML={{__html:html}} />;
 }

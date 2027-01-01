@@ -321,6 +321,7 @@ function normalizeBlocks(blocks: any[]): AnyBlock[] {
       componentLink: b?.componentLink,
       tokenOverrides: b?.tokenOverrides,
       layoutSpan: b?.layoutSpan === 'full' ? 'full' : undefined,
+      siteRole: typeof b?.siteRole==='string' ? b.siteRole : undefined,
       timeline: b?.timeline,
       responsive: b?.responsive,
       appearance: b?.appearance && typeof b.appearance === 'object' ? { ...b.appearance } : undefined,

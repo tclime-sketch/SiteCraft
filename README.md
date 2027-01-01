@@ -37,9 +37,9 @@ Everything runs locally on your computer. Save editable projects, export a ZIP o
 **100 premade sites:** use the top-bar **Premade sites** button to browse editable
 four-page demo websites across business, creative, hospitality, shops, learning,
 events, community, outdoors, technology and editorial subjects. The collection
-uses 35 palettes and 20 reusable composition recipes, from quiet reading columns
-to bold manifestos, gallery-first pages, process-led studios and product grids.
-Search by name, industry or style; filter by family, layout and light/dark mode.
+uses 35 palettes and 12 design families. Each brand has its own typography,
+navigation, opening layout, illustration choices and section order.
+Search by name, industry or style; filter by personality, family, layout and light/dark mode.
 Preview any page at desktop, tablet or mobile width. These fictional sites include
 original demo copy and theme-matched offline illustrations, not live services.
 See the [premade-site guide](docs/premade-sites.md).

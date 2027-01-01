@@ -4,10 +4,12 @@ Open **Premade sites** on the top bar. Every selection creates an independent,
 editable four-page widget project: Home, a subject-specific detail page, About,
 and Contact. The original six sites remain at the start of the library.
 
+![Twelve desktop homepage previews, from Juniper & Rye to Harbour House](premade-comparison.png)
+
 ## Find a site
 
 - Search by brand, subject, theme or composition name.
-- Filter by site family, light/dark appearance or one/two/three-column and
+- Filter by personality, site family, light/dark appearance or one/two/three-column and
   hero/cards layout.
 - Browse 12 results at a time. The 100 entries are paginated rather than
   crowding a single panel.
@@ -27,25 +29,21 @@ photography, food, accommodation, retail, teaching, conferences, local initiativ
 travel, software and publications. Four additional specialist concepts cover pet
 services, a hair studio, wedding stationery and furniture.
 
-Twenty reusable composition recipes deliberately provide a shared design
-vocabulary, not 100 unrelated rendering systems:
+The **Personality** filter groups the sites into 12 design families. Try
+Juniper & Rye for an arched café masthead and menu, Signal Stack for numbered
+navigation and monospaced columns, or Willow Wedding for an illustrated
+programme. Each brand specifies its own section order, type, spacing, navigation
+and set of offline SVG illustrations. The library uses 35 of the 40 themes.
 
-- Editorial column, quiet journal, reading room and long-form narrative
-- Split story, story panels and wide visual showcase
-- Three-column showcase, service grid and compact directory
-- Hero/features, gallery-first, gallery grid and immersive feature
-- Process-led studio, workshop programme and community board
-- Bold manifesto, product catalogue and open house
-
-Together with the original layouts, the library has 22 named composition
-variants and uses 35 of the project's 40 themes. Illustrations are generated
-locally as geometric SVG artwork matched to each palette, with product,
-technical, botanical, editorial, geometric and landscape motifs. These are
-decorative illustrations, not stock photographs or representations of real work.
+Open **Site personality** under **Global design tokens** to change the fonts,
+display size, width, spacing, corners and navigation across the project.
+**Use standard widget styling** removes the extra presentation rules and
+keeps the widgets and theme tokens. Older saved sites retain their original
+appearance. Start a fresh draft from the gallery to use the new designs.
 
 Sections use the existing widgets, skins and export renderer: navigation,
-headings, buttons, split sections, cards, galleries, timelines, callouts,
-spotlight panels and FAQs. Major sections span grid rows; smaller cards flow
+headings, buttons, split sections, cards, illustrations, timelines, callouts
+and FAQs. Major sections span grid rows; smaller cards flow
 through the selected layout and stack using the existing responsive rules.
 Detail-page section links remain internal and work in exported HTML and Preview.
 
@@ -69,6 +67,7 @@ host or new runtime dependency is needed.
 
 ```sh
 node tests/premade-sites.mjs
+node tests/site-personality.mjs
 node tests/premade-browser.mjs
 node tests/super.mjs
 ```

@@ -3,20 +3,17 @@ import { defaultProps } from './blockRegistry';
 import { defaultMeta } from './projectMeta';
 import { THEMES } from './starters';
 import { defaultPageSettings } from '../store/editorStore';
-import { widgetArtwork } from './widgetFoundation';
 import type { AnyBlock, BlockType } from '../types/blocks';
 import { SITE_SEEDS, type SiteSeed } from './siteCatalogue';
-import { seedComposition, siteArtwork, type SiteComposition } from './siteCompositions';
+import { SITE_DIRECTIONS, SITE_FONTS, type ArtDirection } from './siteArtDirection';
+import { brandIllustration } from './brandIllustrations';
 
 type Section = { title: string; text: string };
 export type SiteDefinition = {
   id: string; name: string; category: string; theme: string; layout: 'stack'|'grid2'|'grid3'|'feature';
   tagline: string; intro: string; action: string; detailPage: string; detailIntro: string;
   sections: Section[]; details: Section[]; about: string; contact: string;
-  composition?: SiteComposition;
   family?: SiteSeed['family'];
-  motif?: string;
-  artworkOffset?: number;
 };
 const ORIGINAL_SITES: SiteDefinition[] = [
   {
@@ -81,8 +78,7 @@ const ORIGINAL_SITES: SiteDefinition[] = [
   },
 ];
 
-function siteFromSeed(seed: SiteSeed,index:number): SiteDefinition {
-  const composition=seedComposition(seed,index);
+function siteFromSeed(seed: SiteSeed): SiteDefinition {
   const sections=seed.offerings.map(value=>{
     const [title,text]=value.split('|');
     return {title,text};
@@ -101,88 +97,108 @@ function siteFromSeed(seed: SiteSeed,index:number): SiteDefinition {
     editorial:['Begin with one detail worth noticing. Describe it carefully before asking what larger question it opens.','A clear distinction between observation and interpretation helps a reader follow the path of a thought.','A thoughtful piece can end with a better question rather than pretending to settle every part of a subject.'],
     special:['An introduction should make the options and the next conversation easy to understand.','The useful details are often personal: preferences, context and the way an offering fits into everyday life.','This fictional demo has no connected bookings or services. Replace operational information with verified details before publishing.'],
   };
-  const theme=THEMES.find(t=>t.name===seed.theme)!;
   return {
-    id:seed.id,name:seed.name,category:seed.category,theme:seed.theme,layout:composition.layout as SiteDefinition['layout'],
+    id:seed.id,name:seed.name,category:seed.category,theme:seed.theme,layout:directionLayout(SITE_DIRECTIONS[seed.id]),
     tagline:seed.tagline,intro:seed.intro,action:seed.family==='technology'?'See what we do':seed.family==='community'?'Find out how to take part':detailNames[seed.family]==='Discover'?'Discover more':`Explore our ${detailNames[seed.family].toLowerCase()}`,detailPage:detailNames[seed.family],
     detailIntro:`${seed.name} brings together ${sections.map(s=>s.title.toLowerCase()).join(', ')}. ${seed.story}`,
     sections,details:sections.map((s,i)=>({title:s.title,text:`${s.text}\n\n${context[seed.family][i]}\n\n${seed.story}`})),
     about:`${seed.intro} ${seed.story}\n\n${seed.name} is a fictional demonstration brand. The words and illustrations are original demo material, not client endorsements or claims of an operating service.`,
     contact:`Interested in the ideas behind ${seed.name}? This site is a fictional demonstration, so there is no active business contact, booking desk or customer account. To use it for your own work, publish your verified contact details and explain how you handle enquiries.${['learning','outdoors'].includes(seed.family)?' Consult qualified professionals for any real health, instruction or safety needs.':''}`,
-    composition,family:seed.family,motif:seed.family==='technology'?'technical':seed.family==='shop'?'product':['community','learning'].includes(seed.family)?'botanical':seed.family==='editorial'?'editorial':seed.family==='creative'||theme.mode==='dark'?'geometric':'landscape',artworkOffset:index,
+    family:seed.family,
   };
 }
-export const PREMADE_SITES: SiteDefinition[]=[...ORIGINAL_SITES,...SITE_SEEDS.map(siteFromSeed)];
+function directionLayout(art:ArtDirection):SiteDefinition['layout'] {
+  if(art.cards==='rows'||art.cards==='menu')return 'stack';
+  if(art.cards==='numbered')return art.style==='terminal'?'grid3':'feature';
+  if(art.cards==='shelf')return 'grid3';
+  if(art.cards==='editorial')return art.hero==='minimal'?'stack':'grid2';
+  return art.style==='organic'?'grid2':'grid3';
+}
+export const PREMADE_SITES: SiteDefinition[]=[...ORIGINAL_SITES,...SITE_SEEDS.map(siteFromSeed)].map(site=>({...site,layout:directionLayout(SITE_DIRECTIONS[site.id])}));
 export function compositionLabel(site:SiteDefinition) {
-  return site.composition?.label||({stack:'Editorial column',grid2:'Two-column story',grid3:'Three-column catalogue',feature:'Hero & feature cards'} as const)[site.layout];
+  const art=SITE_DIRECTIONS[site.id];
+  return `${art.label} · ${art.hero} / ${art.cards}`;
 }
 
 export function premadeProject(id: string) {
   const site=PREMADE_SITES.find(s=>s.id===id);
   if(!site)throw new Error('Unknown premade site.');
   const theme=THEMES.find(t=>t.name===site.theme)!;
-  const artwork=(index:number)=>site.composition?siteArtwork(theme.tokens,index+(site.artworkOffset||0),site.motif||'landscape'):widgetArtwork(site.id==='atlas'?'screen':site.id==='morrow'?'product':'landscape',index);
+  const art=SITE_DIRECTIONS[site.id];
+  const artwork=(index:number)=>brandIllustration(index===0?art.motif:art.studies[index-1],theme.tokens,index,site.name);
   const meta=defaultMeta(), mode=theme.mode||'light';
-  meta.design={...meta.design,enabled:true,active:mode,[mode]:{...theme.tokens}};
+  meta.design={...meta.design,enabled:true,active:mode,[mode]:{...theme.tokens,font:SITE_FONTS[art.body],headingFont:SITE_FONTS[art.heading],spacing:0,radius:art.radius,shadow:'none',maxWidth:art.width}};
+  meta.artDirection=JSON.parse(JSON.stringify(art));
   meta.seo={...meta.seo,title:site.name,description:site.intro};
   const ids={home:nanoid(10),detail:nanoid(10),about:nanoid(10),contact:nanoid(10)};
   const block=(type:BlockType,props:any,full=false):AnyBlock=>({
     id:nanoid(10),type,x:24,y:24,width:900,props:{...defaultProps(type),...props},
     ...(full?{layoutSpan:'full' as const}:{}),
   } as AnyBlock);
-  const nav=()=>block('navLinks',{autoPages:true},true);
-  const footer=()=>block('footer',{text:`${site.name} · Fictional demonstration website`,links:[{label:'About',url:`page:${ids.about}`},{label:'Contact',url:`page:${ids.contact}`}]},true);
-  const title=(text:string)=>block('heading',{text,level:1,color:theme.tokens.text},true);
-  const text=(value:string)=>block('text',{text:value,fontSize:18,color:theme.tokens.text},true);
-  const card=(section:Section,index:number,link=true)=>block('card',{
-    title:section.title,text:section.text,imageSrc:artwork(index),
+  const role=(b:AnyBlock,siteRole:string):AnyBlock=>({...b,siteRole});
+  const nav=()=>role(block('navLinks',{autoPages:true,brandLabel:site.name,brandCaption:['press','ledger','terminal','bistro'].includes(art.style)?site.category:'',brandUrl:`page:${ids.home}`},true),'header');
+  const footer=()=>role(block('footer',{text:`${site.name} · Fictional demonstration website`,links:[{label:'About',url:`page:${ids.about}`},{label:'Contact',url:`page:${ids.contact}`}]},true),'footer');
+  const title=(text:string)=>role(block('heading',{text,level:1,color:theme.tokens.text,fontSize:art.size},true),'hero');
+  const text=(value:string)=>role(block('text',{text:value,fontSize:18,color:theme.tokens.text},true),'detail-copy');
+  const card=(section:Section,index:number,link=true)=>role(block('card',{
+    title:section.title,text:section.text,imageSrc:artwork(index+1),
     imageAlt:`Decorative illustration for ${section.title}`,imageFileName:'',
-    buttonLabel:link?'Read more':'',buttonUrl:`page:${ids.detail}`,url:`page:${ids.detail}`,
-  });
+    buttonLabel:link?`${art.cards==='menu'?'Explore':'Read'} ${section.title.toLowerCase()}`:'',buttonUrl:`page:${ids.detail}#section-${index+1}`,url:`page:${ids.detail}`,
+  },!link||['rows','menu'].includes(art.cards)||art.cards==='editorial'&&index===0),'offer');
   const page=(id:string,name:string,blocks:AnyBlock[],layout:'stack'|'grid2'|'grid3'|'feature'='stack')=>({
-    id,name,blocks,page:{...defaultPageSettings,layout,layoutGap:24,layoutPadding:28,seoTitle:`${name==='Home'?site.name:name+' | '+site.name}`},
+    id,name,blocks,page:{...defaultPageSettings,layout,layoutGap:art.gap,layoutPadding:art.inset,seoTitle:`${name==='Home'?site.name:name+' | '+site.name}`},
   });
-  const intro=()=>text(site.intro);
-  const picture=(index:number)=>block('image',{src:artwork(index),fileName:'',alt:`Original ${site.name} decorative illustration`},true);
-  const sectionHeading=(value:string)=>block('heading',{text:value,level:2},true);
+  const picture=(index:number)=>role(block('image',{src:artwork(index),fileName:'',alt:`Illustration for ${site.name}`},true),'cover');
+  const sectionHeading=(value:string)=>role(block('heading',{text:value,level:2},true),'offers-heading');
+  const eyebrow=(value:string)=>role(block('text',{text:value,fontSize:11,color:theme.tokens.text},true),'eyebrow');
   const hero=()=>{
-    switch(site.composition?.hero){
-      case 'type':return [title(site.tagline),intro(),block('button',{text:site.action,label:site.action,url:`page:${ids.detail}`,bgColor:theme.tokens.primary,textColor:theme.tokens.text},true)];
-      case 'image':return [picture(0),title(site.tagline),intro()];
-      case 'split':return [block('splitSection',{title:site.tagline,text:site.intro,subtitle:site.name,imageSrc:artwork(0),imageFileName:'',imageAlt:`${site.name} decorative illustration`,buttonLabel:site.action,buttonUrl:`page:${ids.detail}`},true)];
-      default:return [block('hero',{title:site.tagline,subtitle:site.intro,text:site.intro,buttonLabel:site.action,buttonUrl:`page:${ids.detail}`,imageSrc:artwork(0),imageAlt:'Decorative illustration'},true)];
+    const copy=role(text(site.intro),'hero-copy');
+    const action=role(block('button',{text:site.action,label:site.action,url:`page:${ids.detail}`,bgColor:theme.tokens.primary,textColor:theme.tokens.text},true),'hero-action');
+    switch(art.hero){
+      case 'statement':return [eyebrow(site.category+' / '+site.name),title(site.tagline),copy,action];
+      case 'minimal':
+        if(art.style==='gallery')return [picture(0),title(site.tagline),copy,action];
+        if(art.style==='ledger')return [title(site.tagline),copy];
+        if(art.style==='atelier')return [title(site.tagline),copy,action];
+        return [eyebrow(site.category),title(site.tagline),copy,action];
+      case 'cover':return art.style==='field'||art.style==='boutique'
+        ? [picture(0),eyebrow(site.category),title(site.tagline),copy]
+        : [eyebrow(site.category),title(site.tagline),picture(0),copy];
+      case 'poster':return [title(site.tagline),picture(0),copy,action];
+      case 'split':return [eyebrow(site.category),role(block('splitSection',{title:site.tagline,text:site.intro,imageSide:art.style==='atelier'||art.style==='boutique'?'right':'left',imageSrc:artwork(0),imageFileName:'',imageAlt:`${site.name} decorative illustration`,buttonLabel:site.action,buttonUrl:`page:${ids.detail}`},true),'hero')];
+      default:return [eyebrow(site.category),role(block('hero',{title:site.tagline,subtitle:site.intro,text:site.intro,buttonLabel:site.action,buttonUrl:`page:${ids.detail}`},true),'hero')];
     }
-  };
-  const sectionModules=()=>{
-    if(!site.composition)return [...site.sections.map((s,i)=>card(s,i)),text(site.about),block('ctaBanner',{title:'Get to know '+site.name,text:'Discover the story behind this demo website.',buttonLabel:'About us',buttonUrl:`page:${ids.about}`},true)];
-    return site.composition.sections.flatMap((kind):AnyBlock[]=>{
-      switch(kind){
-        case 'intro':return [sectionHeading(site.detailPage),intro()];
-        case 'cards':return site.sections.map((s,i)=>card(s,i));
-        case 'feature':return [block('splitSection',{title:site.sections[0].title,text:site.sections[0].text,imageSrc:artwork(3),imageFileName:'',imageAlt:'Original thematic illustration',buttonLabel:'Read the story',buttonUrl:`page:${ids.about}`},true)];
-        case 'gallery':return [sectionHeading('A closer look'),block('gallery',{columns:3,images:[0,1,2].map(i=>({src:artwork(i+2),fileName:'',alt:`${site.name} illustrative study ${i+1}`}))},true)];
-        case 'steps':return [sectionHeading('A considered approach'),block('timeline',{title:'From curiosity to a clearer idea',items:site.sections.map((s,i)=>({title:`0${i+1} · ${s.title}`,text:s.text,date:['Explore','Consider','Continue'][i]}))},true)];
-        case 'faq':return [sectionHeading('Before you begin'),block('faq',{items:[{q:`What is ${site.name}?`,a:site.about},{q:'Can I book or purchase through this site?',a:'No. This is a fictional demonstration with no connected service, checkout or booking system.'},{q:'Can I adapt this website?',a:'Yes. Edit the widgets, replace the demonstration brand and verify your own operational details before publishing.'}]},true)];
-        case 'statement':return [block('callout',{title:'Our point of view',text:site.about.split('\n\n')[0],bgColor:theme.tokens.surface,textColor:theme.tokens.text,buttonLabel:'About '+site.name,buttonUrl:`page:${ids.about}`},true)];
-        case 'index':return [sectionHeading('Explore the details'),block('navLinks',{autoPages:false,items:site.sections.map((s,i)=>({label:s.title,url:`page:${ids.detail}#section-${i+1}`})),align:'left'},true)];
-        case 'spotlight':return [block('spotlightCard',{title:site.name,subtitle:site.category,text:site.intro,buttonLabel:'Meet the idea',buttonUrl:`page:${ids.about}`,bgColor:theme.tokens.surface,textColor:theme.tokens.text,accentColor:theme.tokens.primary},true)];
-      }
-    });
   };
   const details=site.details.flatMap((s,i)=>{
     const heading=block('heading',{text:s.title,level:2},true);
     heading.id=`section-${i+1}`;
-    if(site.family==='shop')return [heading,card(s,i,false)];
-    return [heading,...(site.composition?.hero==='image'?[picture(i+1)]:[]),text(s.text)];
+    if(art.cards==='shelf'){
+      const item=card(s,i,false);
+      item.id=heading.id;
+      return [item];
+    }
+    return [heading,...(art.hero==='cover'||art.cards==='menu'?[picture(i+1)]:[]),text(s.text)];
+  });
+  const homeSections=art.sequence.flatMap((kind):AnyBlock[]=>{
+    switch(kind){
+      case 'intro':return [sectionHeading(art.style==='press'?'In this edition':site.detailPage)];
+      case 'offers':return site.sections.map((s,i)=>card(s,i));
+      case 'story':return [role(block('callout',{icon:'',title:art.style==='bistro'?'Around our table':art.style==='terminal'?'The thinking behind the work':'A point of view',text:site.about.split('\n\n')[0],buttonLabel:'About '+site.name,buttonUrl:`page:${ids.about}`},true),'story')];
+      case 'plate':return [picture(0)];
+      case 'programme':return [role(block('timeline',{items:site.sections.map((s,i)=>({title:s.title,text:s.text,date:`0${i+1}`}))},true),'process')];
+      case 'questions':return [role(block('faq',{items:site.sections.map(s=>({q:s.title,a:s.text}))},true),'questions')];
+      case 'index':return [role(block('navLinks',{autoPages:false,items:site.sections.map((s,i)=>({label:s.title,url:`page:${ids.detail}#section-${i+1}`})),align:'left'},true),'index')];
+      default:return [];
+    }
   });
   return {version:2,meta,activePageId:ids.home,pages:[
     page(ids.home,'Home',[
-      nav(),...hero(),...sectionModules(),footer(),
+      nav(),...hero(),...homeSections,footer(),
     ],site.layout),
     page(ids.detail,site.detailPage,[
       nav(),title(site.detailPage),text(site.detailIntro),
-      ...(site.composition?details:site.details.flatMap((s,i)=>site.id==='morrow'?[card(s,i,false)]:[block('heading',{text:s.title,level:2},true),text(s.text)])),footer(),
-    ],site.id==='morrow'?'grid3':'stack'),
+      ...details,footer(),
+    ]),
     page(ids.about,'About',[nav(),title('The story behind '+site.name),text(site.about),picture(1),text('This is a fictional demonstration website. Its copy, illustrations, colours and layout are editable. Replace the brand and operational details with your own before publishing.'),footer()]),
     page(ids.contact,'Contact',[nav(),title('Let’s start a conversation'),text(site.contact),block('heading',{text:'Make this site yours',level:2},true),text('Choose your real contact method before publishing: add an email button, telephone link or a contact form with a configured endpoint. No messages, bookings, payments or subscriptions are collected by this demo.'),footer()]),
   ]};

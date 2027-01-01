@@ -951,6 +951,8 @@ function CodeBlockFields({block}:{block:AnyBlock}){const p:any=block.props; cons
 </>);}
 
 function NavLinksFields({block}:{block:AnyBlock}){const p:any=block.props; const u=useEditorStore(s=>s.updateBlock); const items=Array.isArray(p.items)?p.items:[]; const setItem=(idx:number,patch:any)=>u(block.id,{items:items.map((it:any,i:number)=>i===idx?{...it,...patch}:it)}); return (<>
+  <Field label="Brand name"><input className="prop-input" value={p.brandLabel||''} onChange={e=>u(block.id,{brandLabel:e.target.value})}/></Field>
+  {p.brandLabel&&<Field label="Brand caption"><input className="prop-input" value={p.brandCaption||''} onChange={e=>u(block.id,{brandCaption:e.target.value})}/></Field>}
   <label><input type="checkbox" checked={!!p.autoPages} onChange={event => u(block.id, { autoPages: event.target.checked })} /> Automatically list current pages</label>
   {p.autoPages && <p>Navigation follows page names, order and homepage. Turn off to use the manual links below.</p>}
   <PositionFields block={block}/>

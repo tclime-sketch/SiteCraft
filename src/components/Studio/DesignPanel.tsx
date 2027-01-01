@@ -2,6 +2,7 @@ import { useEditorStore } from '../../store/editorStore';
 import { lightTokens, type Tokens } from '../../editor/designTokens';
 import { THEMES } from '../../editor/starters';
 import { useState } from 'react';
+import ArtDirectionPanel from './ArtDirectionPanel';
 export default function DesignPanel() {
   const [query,setQuery]=useState('');
   const [filter,setFilter]=useState('All');
@@ -11,6 +12,7 @@ export default function DesignPanel() {
   const update = (patch: Partial<typeof design>) => useEditorStore.getState().updateMeta({ design: { ...design, ...patch } });
   return <section>
     <h3>Global design tokens</h3>
+    <ArtDirectionPanel/>
     <fieldset><legend>Curated themes · {THEMES.length}</legend>
       <div className="studio-actions">
         <input className="prop-input" aria-label="Search themes" placeholder="Search themes…" value={query} onChange={e=>setQuery(e.target.value)}/>
